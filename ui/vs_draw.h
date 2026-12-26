@@ -1334,16 +1334,31 @@ static void home_knobs(uint32_t now)
 }
 
 /* --- Boot: she stands there, the name comes up through her, then both sink.
- * Then the words scroll up out of the dark and stay until BOOT_MS. --- */
+ * Then a bluebird drops onto a branch and says the words as they are typed,
+ * as CUdGEL types its creed. They stay until BOOT_MS. --- */
+static const uint32_t bird[21] = {               /* 32 across, the left one in the top bit; the beak is drawn apart, it moves */
+    0x00003f00, 0x0000ffc0, 0x0001ffe0, 0x0003fce0, 0x0003fce0, 0x0003ffe0, 0x0007ffe0, 0x001fffe0, 0x007fffc0, 0x01dfffe0,
+    0x03cfffe0, 0x07e7ffe0, 0x0ff1ffe0, 0x1bf83fc0, 0x31fe3fc0, 0x787eff80, 0xf81fff00, 0xf003fc00, 0xc0009000, 0x00009000,
+    0x0001b000
+};
 static void draw_boot(uint32_t now)
 {
     uint32_t t = now - ui.boot_start;
     vs_gfx_clear(BG);
     if (t > 6000u) {
-        int y = VS_H - (int)(t - 6000u) / 18;
-        if (y < 34) y = 34;
-        for (const char *p = "YOUR WELL,\0MAGIC MAKER,\0RUNS DEEP AND DARK.\0LOWER ME DOWN TO\0SHE WHO WEEPS,\0LAY ME STILL\0IN MY CRADLE.\0"; *p; p += slen(p) + 1, y += 26)
-            vs_gfx_text_center(VS_W / 2, y, p, INK, 2);
+        int y = 84, n = ((int)t - 6700) / 45, say = 0;        /* n: the letters typed so far */
+        for (const char *p = "YOUR WELL,\0MAGIC MAKER,\0RUNS DEEP AND DARK.\0LOWER ME DOWN TO\0SHE WHO WEEPS,\0LAY ME STILL\0IN MY CRADLE.\0"; *p; ++p, y += 20)
+            for (int x = VS_W / 2 + 1 - slen(p) * 6; *p; ++p, --n) {
+                const char ch[2] = { *p, 0 };
+                if (n > 0) x = vs_gfx_text(x, y, ch, INK, 2);
+                if (n == 1) say = *p & 1;                    /* every vowel is odd: its beak opens on it */
+            }
+        vs_crt_state.blue = 320;
+        y = t < 6400u ? 25 - (int)(6400u - t) / 5 : 25;
+        for (int i = 0; i < 21; ++i)
+            for (int k = 0; k < 32; ++k) if (bird[i] << k >> 31) vs_gfx_rect(88 + k * 2, y + i * 2, 2, 2, INK);
+        vs_gfx_rect(142, y + 8 - say * 2, 6, 2, INK); vs_gfx_rect(142, y + 10 + say * 2, 6 - say * 2, 2, INK);
+        vs_gfx_rect(60, 65, 120, 2, INK);
         return;
     }
     weeper(VS_W / 2, 2, VS_H, now);
@@ -1373,7 +1388,7 @@ void vs_ui_draw(uint32_t now)
     ++ui.frame;
     if (ui.boot_start == 0xffffffffu) ui.boot_start = now;
     vs_crt_state.invert = (int32_t)(ui.seam_until - now) > 0 && ((now / 90u) % 3u) != 0;
-    vs_crt_state.shake = 0;
+    vs_crt_state.shake = vs_crt_state.blue = 0;
     int run = vs_running();
     if (ui.was_running && !run) ui.stopped_at = now;
     if (!ui.stopped_at) ui.stopped_at = now;
