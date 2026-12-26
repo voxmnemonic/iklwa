@@ -155,7 +155,7 @@ static int shown(int y, int x)
 }
 void vs_gfx_row_rgb565(int y, uint16_t *out)
 {
-    for (int x = 0; x < VS_W; ++x) out[x] = shown(y, x) ? 214 >> 3 << 11 | 6 >> 3 : 0;
+    for (int x = 0; x < VS_W; ++x) out[x] = !shown(y, x) ? 0 : x + y * 4 < vs_crt_state.blue ? 5 << 11 | 27 << 5 | 31 : 214 >> 3 << 11 | 6 >> 3;
 }
 
 #if !defined(__GCC_PI32V2__)   /* host and browser only */
@@ -163,7 +163,8 @@ void vs_gfx_row_rgba(int y, uint8_t *out)
 {
     for (int x = 0; x < VS_W; ++x, out += 4) {
         const int ink = shown(y, x);
-        out[0] = ink ? 214 : 0; out[1] = 0; out[2] = ink ? 6 : 0; out[3] = 255;
+        const int blue = ink && x + y * 4 < vs_crt_state.blue;
+        out[0] = blue ? 40 : ink ? 214 : 0; out[1] = blue ? 110 : 0; out[2] = blue ? 255 : ink ? 6 : 0; out[3] = 255;
     }
 }
 #endif
