@@ -928,8 +928,8 @@ static const uint8_t default_master[VS_NMPARAM] = {
 
 /* ---- the stock projects ----
  * Each stands on its own: its own tempo, key and effects, three built-in
- * sounds, a few patterns and the song that plays them. The first has a sound
- * for every pattern as well (scenes). The notes are pairs:
+ * sounds, a few patterns and the song that plays them. The first two have a
+ * sound for every pattern as well (scenes). The notes are pairs:
  * what, then for how many steps (the character less '0'). What: '.' nothing,
  * '-' the last note goes on, '0'-'?' step 0-15 of the scale, '@'-'O' the same
  * accented, 'P'-'_' rolled. A '!'-'(' in front is that step's bend (1-3 up,
@@ -942,15 +942,17 @@ struct stock {
 };
 #define NO_LFO { 0, 3, 64, 0 }
 static const struct stock stocks[VS_STOCKS] = {
-    { "THE DROWNED ",   /* six patterns, each with its own sounds and effects (scenes, below): two haunting, two heavy, two to dance to */
-      { 20, 90, 120, 90,   118, 100, 112, 46,   30, 16, 70, 50,   30, 90, 82, 60,   100, 0, 120, 112,   116, 0, 2, 1 },
+    { "BLACK MOTOR ",   /* fast, dark techno. CUdGEL has the drums, in a project of the same name */
+      { 40, 70, 110, 50,   90, 72, 44, 40,   60, 48, 16, 60,   5, 110, 44, 110,   78, 28, 108, 102,   140, 0, 4, 1 },
       { 0, 0, 0 }, { 0, 0, 0 }, { NO_LFO, NO_LFO, NO_LFO },
-      /* haunting: a far choir over a hollow stack */ "0H.81H.8|.64:.438.41<.4|#0P$3@%0@|"
-      /* haunting: something breathing, and a voice in the wall */ "@2.103.:|.80<14.83:$-6.40<|%0P!1@#0@|"
-      /* heavy: the riff, falling */ "@6023424@<.4@6025444A:06|.P4@3818|@6023424@<.4@6025444A:06|"
-      /* heavy: a machine that growls between the blows */ "@8.202@3.1@8.212B212|.8@4.<@40202|@8.8@8.212!B4|"
-      /* dark dance: the drill, with a low chant */ "@101.101@1.17101@101.101@1110161|.202.201.3A2.4|0P!1@0@|"
-      /* dark dance: a slow hook over a rolling bass */ "@301@20171@301@212@301@20171E351A212|.4433316.40313.6|#0@!58!18|" },
+      /* the engine turning over */ ".101@101.101@101.101@101.101@101.101@101.101@101.101@101.1A11101|.6@2.412.2.63313.4|%0H!18|"
+      /* the drill, and a struck pipe that never lands in the same place */ "@1017101.101A10101@1.17101C112|.3@1.501.2A1.501.5|0P!1@0@|"
+      /* flat out: the growl, and a slow line over it */ "@2.101.10102@2.101A202|0616.4463614|.202.202.202.202.2!12.2!12.202.202|" },
+    { "GRAVE WEIGHT",   /* doom, the same way */
+      { 40, 70, 110, 60,   104, 88, 108, 36,   56, 48, 40, 50,   30, 90, 82, 60,   84, 24, 108, 100,   68, 0, 2, 2 },
+      { 0, 0, 0 }, { 0, 0, 0 }, { NO_LFO, NO_LFO, NO_LFO },
+      /* the riff */ "@:02D4362614@:02E448$A8|.P7<.44838|@:02D4362614@:02E448A8|"
+      /* the crawl */ "@>.2A<04@>.2D818|.80>.218.84:3618|#0P%0@!48!18|" },
     { "FUNERAL TOLL",   /* doom: a slow riff in fifths that keeps falling on the tritone */
       { 40, 70, 110, 60,   104, 84, 104, 40,   56, 48, 40, 50,   30, 90, 82, 60,   84, 24, 116, 108,   62, 0, 0, 2 },
       { 2, 0, 1 }, { 84, 72, 78 }, { NO_LFO, { VS_PAN + 1, 5, 84, 0 }, NO_LFO },
@@ -969,28 +971,22 @@ static const struct stock stocks[VS_STOCKS] = {
       /* below  */ "0J.61D.<|;6.:86.6>8.<|&0P$1@'0@|"
       /* deeper */ "3J.61>0>.4|.4:8.876.>|#3P&1D%0<|" },
 };
-/* THE DROWNED's patterns: three built-in sounds, how loud, whose effects; then
- * what is different in them: pattern, which byte of its struct vs_kit, value. */
-static const uint8_t scenes[][7] = {
-    { 5, 3, 2, 88, 98, 90, 3 },
-    { 5, 4, 3, 104, 88, 88, 3 },
-    { 2, 0, 1, 86, 72, 78, 1 },
-    { 1, 1, 1, 92, 100, 74, 1 },
-    { 3, 4, 4, 104, 80, 64, 2 },
-    { 4, 0, 0, 98, 80, 82, 2 },
+/* The sounds of the first two projects, a line for each pattern: three built-ins
+ * and how loud; then what is different in them: line, which byte of its struct
+ * vs_kit, value. */
+static const uint8_t scenes[][6] = {
+    { 3, 4, 0, 104, 80, 76 }, { 0, 1, 4, 98, 96, 66 }, { 1, 0, 1, 94, 80, 64 }, { 2, 0, 1, 86, 74, 78 }, { 1, 3, 2, 90, 92, 92 },
 };
 static const uint8_t scene_set[][3] = {
-    { 0, VS_NPARAM + VS_TUNE, 54 }, { 0, VS_NPARAM + VS_CUT, 54 }, { 1, VS_NPARAM + VS_CUT, 58 },
-    { 1, VS_NPARAM + VS_VRB, 84 }, { 2, VS_NPARAM + VS_CUT, 56 }, { 3, VS_NPARAM + VS_CUT, 76 },
-    { 3, VS_NPARAM + VS_TUNE, 36 }, { 4, VS_NPARAM + VS_CUT, 60 }, { 4, VS_NPARAM + VS_DECAY, 74 },
-    { 4, VS_NPARAM + VS_SUS, 40 }, { 5, VS_NPARAM + VS_CUT, 58 }, { 5, VS_NPARAM + VS_DECAY, 84 },
-    { 5, VS_GATE, 84 }, { 5, VS_SUS, 70 }, { 5, VS_DECAY, 76 },
-    { 5, 2 * VS_NPARAM + VS_DUCK, 120 },
+    { 0, VS_NPARAM + VS_CUT, 60 }, { 1, VS_NPARAM + VS_CUT, 72 }, { 1, VS_NPARAM + VS_TUNE, 36 },
+    { 1, VS_DECAY, 62 }, { 1, VS_SUS, 40 }, { 2, VS_NPARAM + VS_CUT, 58 },
+    { 2, VS_NPARAM + VS_TUNE, 36 }, { 3, VS_NPARAM + VS_CUT, 56 }, { 3, VS_NPARAM + VS_TUNE, 36 },
+    { 4, VS_NPARAM + VS_TUNE, 54 }, { 4, VS_NPARAM + VS_CUT, 56 },
 };
 /* their locks: project << 4 | pattern << 2 | track, step, parameter, value */
 #define SL(n, q, t, s, p, v) { (n) << 4 | (q) << 2 | (t), s, p, v }
 static const uint8_t stock_locks[][4] = {
-    SL(2, 0, 0, 14, VS_CUT, 52), SL(2, 0, 0, 15, VS_CUT, 62), SL(2, 0, 0, 28, VS_CUT, 46), SL(2, 0, 0, 30, VS_CUT, 62), SL(2, 0, 0, 31, VS_CUT, 74),
+    SL(3, 0, 0, 14, VS_CUT, 52), SL(3, 0, 0, 15, VS_CUT, 62), SL(3, 0, 0, 28, VS_CUT, 46), SL(3, 0, 0, 30, VS_CUT, 62), SL(3, 0, 0, 31, VS_CUT, 74),
 };
 VS_CTRL static uint8_t bend_slide(unsigned t) { return t == VS_DRONE_T ? 72 : (uint8_t)(20 + 8 * t); }
 VS_CTRL static void bend_defaults(struct vs_state *s) { for (unsigned t = 0; t < VS_TRACKS; ++t) { s->bend[t][0] = 12; s->bend[t][1] = bend_slide(t); } }
@@ -1061,19 +1057,19 @@ VS_CTRL void vs_engine_load_stock(unsigned n)
         vs_sound_set(t, &s);
     }
     kit_all(&st);                                           /* the same sound for every pattern */
-    if (!n) {                                               /* but in the first project each has its own */
-        for (unsigned q = 0; q < sizeof scenes / sizeof scenes[0]; ++q) {
-            const uint8_t *s = scenes[q]; struct vs_kit *d = &st.kit[q];
-            copy(d->fx, stocks[s[6]].master, VS_NFX);
+    if (n < 2u) {                                           /* but in the first two projects each has its own */
+        const unsigned first = n * 3u;
+        for (unsigned q = 0; q < 3u - n; ++q) {
+            const uint8_t *s = scenes[first + q]; struct vs_kit *d = &st.kit[q];
             for (unsigned t = 0; t < VS_TRACKS; ++t) {
                 struct vs_sound b;
                 vs_sound_builtin(t, s[t], &b);
                 copy(d->param[t], b.param, VS_NPARAM); copy(d->lfo[t], b.lfo, sizeof b.lfo);
                 d->param[t][VS_LEVEL] = s[3 + t];
             }
+            for (unsigned i = 0; i < sizeof scene_set / sizeof scene_set[0]; ++i)
+                if (scene_set[i][0] == first + q) ((uint8_t *)d)[scene_set[i][1]] = scene_set[i][2];
         }
-        for (unsigned i = 0; i < sizeof scene_set / sizeof scene_set[0]; ++i)
-            ((uint8_t *)&st.kit[scene_set[i][0]])[scene_set[i][1]] = scene_set[i][2];
         kit_get(0);
     }
     const char *c = k->notes;
@@ -1201,13 +1197,16 @@ VS_CTRL void vs_pattern_copy(unsigned to)
 }
 unsigned vs_pattern_live(void) { return kit_live; }
 
+#ifndef VS_BOOT_STOCK
+#define VS_BOOT_STOCK 0                                     /* the project on a new FM-1 */
+#endif
 VS_CTRL void vs_engine_init(void)
 {
     sin_unfold();
     for (unsigned s = 0; s < VS_SHAPES; ++s) for (unsigned k = 0; k < 4; ++k) shape_ram[s][k] = semi_mul(shape_semi[s][k]);
     for (unsigned t = 0; t < VS_TRACKS; ++t) voice[t].rng = 0x13572468u + 0x9e3779b9u * (t + 1u);
     for (unsigned k = 0; k < 4; ++k) { lay[k].mot = k * 0x3a000000u; lay[k].drift = k * 0x51000000u; }
-    vs_engine_load_stock(1);                                /* FUNERAL TOLL */
+    vs_engine_load_stock(VS_BOOT_STOCK);
     vs_engine_apply_all();
     for (unsigned l = 0; l < TK_LINES; ++l) { tk_cur[l] = m.tk_len[l]; tk_gn[l] = m.tk_g[l]; }
 }

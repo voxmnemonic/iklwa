@@ -3,8 +3,8 @@
 IKLwA turns the M-VAVE FM-1 into a three-track synth: **BASS**, **LEAD** and **DRONE**, a chorus, and
 the **TANK**, a feedback reverb you play. The screen is red on black.
 
-When it starts, the boot screen sinks and a few words to She Who Weeps scroll up. They clear by themselves, or press any key to
-skip to the grid. Then press **PLAY**. The first time, that is FUNERAL TOLL, one of four
+When it starts, the boot screen sinks and a bluebird says a few words to She Who Weeps as they are written. They clear by
+themselves, or press any key to skip to the grid. Then press **PLAY**. The first time, that is BLACK MOTOR, one of five
 [stock projects](#the-stock-projects).
 
 **On this page:** [the controls](#the-controls) · [the stock projects](#the-stock-projects) · [the grid](#the-grid-seq) ·
@@ -31,7 +31,8 @@ skip to the grid. Then press **PLAY**. The first time, that is FUNERAL TOLL, one
 
 | Slot | Project | What it is | Patterns |
 |---|---|---|---|
-| 13 | **THE DROWNED** | All of it at 116 BPM, and every pattern has its own sounds and effects | 1 and 2 haunting, 3 and 4 heavy, 5 and 6 dark and danceable |
+| 12 | **BLACK MOTOR** | Fast, dark techno, 140 BPM. Made to play with CUdGEL | 1 the engine turning over, 2 the drill, 3 flat out |
+| 13 | **GRAVE WEIGHT** | Doom, 68 BPM. Made to play with CUdGEL | 1 the riff, 2 the crawl |
 | 14 | **FUNERAL TOLL** | Doom, 62 BPM. A slow riff in fifths that keeps falling on the tritone | 1 the riff, 2 the march, 3 the end |
 | 15 | **BODY COUNT** | Heavy EBM, 122 BPM. Sixteenths in octaves, with a struck plate for a backbeat | 1 the drill, 2 the push, 3 the break |
 | 16 | **NO LIGHT** | Dark ambient, 50 BPM. LEAD's pattern is shorter than the others, so it keeps landing somewhere new | 1 below, 2 deeper |
@@ -41,7 +42,10 @@ skip to the grid. Then press **PLAY**. The first time, that is FUNERAL TOLL, one
 **To hear the rest of it:** hold HOME and tap a white key from 1 up for its patterns. Or turn on its song: tap GLO three times, then
 white key 3.
 
-They stay in the last four slots until you save over them. Clear the slot and the stock project is back.
+**With CUdGEL:** BLACK MOTOR and GRAVE WEIGHT are half of a pair. CUdGEL has projects with the same names in the same slots, with the
+same tempo, key and pattern numbers. It plays the drums and IKLwA plays the rest.
+
+They stay in the last five slots until you save over them. Clear the slot and the stock project is back.
 
 ## The grid (SEQ)
 
