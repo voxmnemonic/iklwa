@@ -5,6 +5,7 @@
 **A dark little synth for the M-VAVE FM-1.** Three tracks, BASS, LEAD and DRONE, into a chorus and the
 TANK: a feedback reverb with the overdrive inside it, that you play with your hands.
 
+[![Latest release](https://img.shields.io/github/v/release/voxmnemonic/iklwa-fm1?label=latest%20firmware&color=eb1e28)](https://github.com/voxmnemonic/iklwa-fm1/releases/latest)
 [![Build firmware](https://github.com/voxmnemonic/iklwa-fm1/actions/workflows/build.yml/badge.svg)](https://github.com/voxmnemonic/iklwa-fm1/actions/workflows/build.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSING.md)
 
@@ -14,14 +15,14 @@ TANK: a feedback reverb with the overdrive inside it, that you play with your ha
 
 | | |
 |---|---|
-| **Try it, no FM-1 needed** | [Run it in the FM-1 browser emulator](https://joakimeriksson.github.io/fm1-emu/?package=https://raw.githubusercontent.com/voxmnemonic/iklwa-fm1/iklwa-preview/IKLwA-FM1.fwsc&name=IKLwA&mhz=200) |
-| **Download the firmware** | [IKLwA-FM1.fwsc](https://raw.githubusercontent.com/voxmnemonic/iklwa-fm1/iklwa-preview/IKLwA-FM1.fwsc), the latest preview build |
+| **Try it, no FM-1 needed** | [Run it in the FM-1 browser emulator](https://joakimeriksson.github.io/fm1-emu/?package=https://raw.githubusercontent.com/voxmnemonic/iklwa-fm1/iklwa-release/IKLwA-FM1.fwsc&name=IKLwA&mhz=200) |
+| **Download the firmware** | [Releases → Latest](https://github.com/voxmnemonic/iklwa-fm1/releases/latest): the `.fwsc` file under *Assets* |
 | **Learn to play it** | [How to play it](docs/HOW-TO-PLAY.md) |
+| **Bleeding edge** | The [`iklwa-preview` branch](https://github.com/voxmnemonic/iklwa-fm1/tree/iklwa-preview) has the newest test build. It may never have been on an FM-1 |
 
 > [!WARNING]
-> **This is an early build.** An earlier one has been played on a real FM-1. Newer ones are tested on a PC and in the
-> emulator first, so the preview may not have been on an FM-1 yet. Back up your FM-1 before you flash. Flashing custom
-> firmware is at your own risk.
+> IKLwA **has not been confirmed on every FM-1 hardware revision**. Back up your FM-1 before you flash. Flashing custom firmware
+> is at your own risk.
 
 ## What's in it
 
@@ -43,16 +44,21 @@ community flasher for Windows, macOS and Linux.
 
 1. Connect the FM-1 with a USB **data** cable and switch it on. In M-Flasher, click **DOWNLOAD MODE**.
 2. **Back up first:** **BACKUP FULL FLASH**, then **SAVE FULL BACKUP**. That file is your way back.
-3. **FLASH FIRMWARE**, **CHOOSE FILE**, and pick `IKLwA-FM1.fwsc`. **REVIEW & FLASH**, then write. Don't unplug until it is done.
+3. **FLASH FIRMWARE**, **CHOOSE FILE**, and pick the IKLwA `.fwsc`. **REVIEW & FLASH**, then write. Don't unplug until it is done.
 4. Unplug it, switch it off and on, and press **PLAY**.
 
+**Going back to stock:** in M-Flasher, **RESTORE FULL FLASH** and pick your backup, or flash M-VAVE's own `.fwsc` from
+[m-vave.com](https://www.m-vave.com/product?id=fm-1) the same way as above.
+
 CUdGEL's [install guide](https://github.com/voxmnemonic/CUdGEL/blob/main/docs/INSTALL.md) has the same steps in more detail, with
-troubleshooting and how to go back to stock.
+troubleshooting.
 
 **Good to know**
 
 - Nothing saves by itself. Press SAVE before you switch it off.
 - Saves live where the stock firmware keeps its samples, so saving overwrites some of those. Your backup brings them back.
+- Newer FM-1s (M-VAVE logo on the front) have a different flash chip. If yours is one, please
+  [say how it goes](https://github.com/voxmnemonic/iklwa-fm1/issues).
 - Don't upload samples with M-VAVE's workbench while IKLwA is installed: that overwrites your saves.
 
 ## With a drum machine
