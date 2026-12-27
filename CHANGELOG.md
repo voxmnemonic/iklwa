@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased (0.1.0)
+## Unreleased
+
+## v1.0.0
+
+The first release. IKLwA turns the FM-1 into a three-track synth with a reverb you play.
+
+- **BASS,** three oscillators into a four-pole ladder filter; **LEAD,** ten wavetables with a path that scans them; **DRONE,** four
+  FM layers in fifths, octaves or something worse. Six kinds of distortion on every track.
+- **The TANK:** chorus into a feedback reverb with the overdrive inside it. Hold BLOOM, ENTOMB, DROWN or DESCENT to play it.
+- **16 patterns** of up to 64 steps, each with its own sound and effects. Ratchets, accents, pitch bends, sound locks, two LFOs a
+  track, ducking and song mode.
+- **18 built-in sounds,** with room for your own, and **five stock projects,** all hard industrial. BLACK MOTOR and GRAVE WEIGHT
+  also play together with CUdGEL's projects of the same names.
+- **MIDI:** follows clock, start and stop, Program Change picks the pattern, and notes and pitch bend play the tracks.
+- Projects and sounds saved with a preview build still load.
+
+## Preview builds, before v1.0.0
 
 - **All five stock projects are hard industrial now:** folded basses, struck plates and drones driven until they grind, faster than
   before and with a sound for every pattern. FUNERAL TOLL goes from 62 to 100 BPM, BODY COUNT from 122 to 150 and NO LIGHT, once

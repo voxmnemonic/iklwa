@@ -1,8 +1,10 @@
 # Builds the synth's firmware (.fwsc) on GitHub's Windows machines. Pull requests get the tests and a full build. Run it by hand
-# on any branch to publish: the file goes to the 'iklwa-preview' branch.
+# on any branch to publish a preview: the file goes to the 'iklwa-preview' branch. A version tag (v1.0.0) makes a release.
 name: Build firmware
 
 on:
+  push:
+    tags: ['v*']          # a version tag publishes a GitHub Release (docs/BUILDING.md)
   pull_request:
   workflow_dispatch:
 
@@ -14,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  # The firmware file people download. Bump the number for a new release.
+  # The firmware file. A release adds the version to its name.
   FW_NAME: IKLwA-FM1.fwsc
   # Largest image that fits the FM-1's app area (see docs/BUILDING.md, "Limits").
   FLASH_LIMIT: 453921
@@ -215,3 +217,83 @@ jobs:
             commit -q -m "Preview build ${GITHUB_SHA:0:12} from ${GITHUB_REF_NAME}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" iklwa-preview
 
+  # Pushing a tag like v1.0.0 publishes a GitHub Release with the firmware.
+  # The README links to /releases/latest, so nothing else needs editing.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: iklwa-${{ github.sha }}
+          path: out
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          # The firmware's own version (VERSION: boot screen, update identity) must match the tag.
+          want="v$(tr -d '[:space:]' < VERSION)"
+          if [ "${TAG%%-*}" != "$want" ]; then
+            echo "::error::tag ${TAG} does not match VERSION (${want}). Set VERSION to the release number, merge, then tag."
+            exit 1
+          fi
+          mkdir rel
+          fw="IKLwA-FM1-${TAG}.fwsc"
+          cp "out/${FW_NAME}" "rel/${fw}"
+          cp LICENSE.md LICENSING.md rel/
+          if [ -f out/THIRD_PARTY.md ]; then cp out/THIRD_PARTY.md rel/; fi
+          (cd rel && sha256sum "${fw}" > SHA256SUMS.txt)
+          sha=$(cut -d' ' -f1 rel/SHA256SUMS.txt)
+
+          # Notes: this version's CHANGELOG.md section (from "## <tag>" to the next "## "), then how to install
+          awk -v t="## ${TAG}" 'index($0,t)==1{on=1;next} on&&/^## /{exit} on' CHANGELOG.md > notes.md || true
+          [ -s notes.md ] || echo "Firmware build from ${GITHUB_SHA:0:12}." > notes.md
+          {
+            echo
+            echo '### Install'
+            echo
+            echo "1. Download **\`${fw}\`** below."
+            echo '2. Open [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), connect the FM-1 and click **DOWNLOAD MODE**.'
+            echo '3. **BACKUP FULL FLASH → SAVE FULL BACKUP** first.'
+            echo '4. **FLASH FIRMWARE → CHOOSE FILE** (the `.fwsc`) **→ REVIEW & FLASH → WRITE … SECTORS**, then power-cycle the FM-1.'
+            echo
+            echo "Installing and going back to stock: [README](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/README.md#put-it-on-an-fm-1) · How to play: [docs/HOW-TO-PLAY.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/HOW-TO-PLAY.md)"
+            echo
+            echo "SHA-256 \`${sha}\`"
+            echo
+            echo '> Custom firmware, flashed at your own risk. Back up first. Not affiliated with M-VAVE.'
+            echo
+            echo 'GPL-3.0 with the FM1 SDK linking exception: the source is this tag (archives below); LICENSE.md, LICENSING.md and THIRD_PARTY.md are attached.'
+          } >> notes.md
+
+          pre=''
+          case "$TAG" in *-*) pre='--prerelease' ;; esac
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Made by hand on GitHub (Releases -> Draft a new release -> new tag):
+            # attach the files, and fill in the notes only if they were left empty.
+            gh release upload "$TAG" rel/* --clobber
+            if [ -z "$(gh release view "$TAG" --json body --jq .body)" ]; then
+              gh release edit "$TAG" --notes-file notes.md
+            fi
+          else
+            gh release create "$TAG" rel/* --title "IKLwA ${TAG}" --notes-file notes.md --verify-tag $pre
+          fi
+          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"
+      # The emulator links in the README and on the firmware hub's card open this
+      # branch, so they always play the newest release, never a preview.
+      - name: Push the released firmware to the iklwa-release branch
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          mkdir pub && cd pub && git init -q -b iklwa-release
+          cp "../out/${FW_NAME}" .
+          printf '# IKLwA %s, a synth for the FM-1\n\nThe file from https://github.com/%s/releases/tag/%s, for the emulator. Download it from there.\n' "${GITHUB_REF_NAME}" "${GITHUB_REPOSITORY}" "${GITHUB_REF_NAME}" > README.md
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Release ${GITHUB_REF_NAME}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" iklwa-release

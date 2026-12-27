@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to play IKLwA
+    url: https://github.com/voxmnemonic/iklwa-fm1/blob/main/docs/HOW-TO-PLAY.md
+    about: Every page, key and knob, with screenshots
+  - name: Installing and going back to stock
+    url: https://github.com/voxmnemonic/iklwa-fm1#put-it-on-an-fm-1
+    about: Flashing with M-Flasher and backups
