@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: after a gap in the incoming clock, as when Bluetooth drops out for a moment, the steps could run seconds ahead or behind
+  and stay there. They now find their place again.
+- The DUCK page uses CUdGEL v1.4.0's track names: FROM says PIPE and SLAB where it said BASS and 2OSC. They duck as before.
+
 ## v1.0.0
 
 The first release. IKLwA turns the FM-1 into a three-track synth with a reverb you play.
@@ -18,7 +22,6 @@ The first release. IKLwA turns the FM-1 into a three-track synth with a reverb y
 
 ## Preview builds, before v1.0.0
 
-- The DUCK page uses CUdGEL v1.4.0's track names: FROM says PIPE and SLAB where it said BASS and 2OSC. They duck as before.
 - **All five stock projects are hard industrial now:** folded basses, struck plates and drones driven until they grind, faster than
   before and with a sound for every pattern. FUNERAL TOLL goes from 62 to 100 BPM, BODY COUNT from 122 to 150 and NO LIGHT, once
   dark ambient, is a wall of noise at 80. The 18 built-in sounds are as they were.
@@ -35,8 +38,6 @@ The first release. IKLwA turns the FM-1 into a three-track synth with a reverb y
 - She Who Weeps talks with CUdGEL's Magic Maker while the two are linked, taking turns. It needs a CUdGEL build that does it too.
 - Steadier with an incoming clock, above all over Bluetooth, where the pulses come in clumps: the steps follow the clock's average
   instead of each pulse, and TEMPO reads it more exactly. While a clock comes in, the LINK page shows how uneven it is.
-- Fixed: after a gap in the incoming clock, as when Bluetooth drops out for a moment, the steps could run seconds ahead or behind
-  and stay there. They now find their place again.
 - Three new stock projects that need no drum machine: FUNERAL TOLL, BODY COUNT and NO LIGHT, each
   with its patterns and a song. They are in project slots 14 to 16 until you save over them. They replace the old demo.
 - 18 new built-in sounds, six a track. GROWL, on BASS, is the one to hold down.
