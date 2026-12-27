@@ -2,6 +2,7 @@
 
 ## Unreleased (0.1.0)
 
+- The DUCK page uses CUdGEL v1.4.0's track names: FROM says PIPE and SLAB where it said BASS and 2OSC. They duck as before.
 - **All five stock projects are hard industrial now:** folded basses, struck plates and drones driven until they grind, faster than
   before and with a sound for every pattern. FUNERAL TOLL goes from 62 to 100 BPM, BODY COUNT from 122 to 150 and NO LIGHT, once
   dark ambient, is a wall of noise at 80. The 18 built-in sounds are as they were.
