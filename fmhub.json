@@ -9,5 +9,6 @@
   "cheat": "https://github.com/voxmnemonic/iklwa-fm1/blob/main/docs/HOW-TO-PLAY.md",
   "image": "docs/hub-card.png",
   "color": "#EB1E28",
-  "sounds": "none"
+  "sounds": "licensed: one unused FM voice preset from M-VAVE fm1_open, Apache-2.0",
+  "verify": "hub-83240acf"
 }
