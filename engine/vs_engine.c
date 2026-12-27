@@ -927,67 +927,71 @@ static const uint8_t default_master[VS_NMPARAM] = {
 };
 
 /* ---- the stock projects ----
- * Each stands on its own: its own tempo, key and effects, three built-in
- * sounds, a few patterns and the song that plays them. The first two have a
- * sound for every pattern as well (scenes). The notes are pairs:
+ * Hard industrial: folded basses, struck plates, drones driven until they
+ * grind. Each has its own tempo, key and effects, a few patterns and the song
+ * that plays them; every pattern has its own sounds (scenes). The first two
+ * are halves of a pair with CUdGEL. The notes are pairs:
  * what, then for how many steps (the character less '0'). What: '.' nothing,
  * '-' the last note goes on, '0'-'?' step 0-15 of the scale, '@'-'O' the same
  * accented, 'P'-'_' rolled. A '!'-'(' in front is that step's bend (1-3 up,
  * 4-6 down) or, on DRONE, its stack. '|' ends a track: BASS, LEAD, DRONE, and
  * on to the next pattern. */
-struct stock {
-    char name[VS_NAME_LEN];
-    uint8_t master[VS_NMPARAM], sound[VS_TRACKS], level[VS_TRACKS], lfo[VS_TRACKS][4];   /* its built-ins, how loud, and LFO 2 */
-    const char *notes;
-};
-#define NO_LFO { 0, 3, 64, 0 }
+struct stock { char name[VS_NAME_LEN]; uint8_t master[VS_NMPARAM]; const char *notes; };
 static const struct stock stocks[VS_STOCKS] = {
-    { "BLACK MOTOR ",   /* fast, dark techno. CUdGEL has the drums, in a project of the same name */
-      { 40, 70, 110, 50,   90, 72, 44, 40,   60, 48, 16, 60,   5, 110, 44, 110,   78, 28, 108, 102,   140, 0, 4, 1 },
-      { 0, 0, 0 }, { 0, 0, 0 }, { NO_LFO, NO_LFO, NO_LFO },
-      /* the engine turning over */ ".101@101.101@101.101@101.101@101.101@101.101@101.101@101.1A11101|.6@2.412.2.63313.4|%0H!18|"
-      /* the drill, and a struck pipe that never lands in the same place */ "@1017101.101A10101@1.17101C112|.3@1.501.2A1.501.5|0P!1@0@|"
-      /* flat out: the growl, and a slow line over it */ "@2.101.10102@2.101A202|0616.4463614|.202.202.202.202.2!12.2!12.202.202|" },
-    { "GRAVE WEIGHT",   /* doom, the same way */
-      { 40, 70, 110, 60,   104, 88, 108, 36,   56, 48, 40, 50,   30, 90, 82, 60,   84, 24, 108, 100,   68, 0, 2, 2 },
-      { 0, 0, 0 }, { 0, 0, 0 }, { NO_LFO, NO_LFO, NO_LFO },
-      /* the riff */ "@:02D4362614@:02E448$A8|.P7<.44838|@:02D4362614@:02E448A8|"
-      /* the crawl */ "@>.2A<04@>.2D818|.80>.218.84:3618|#0P%0@!48!18|" },
-    { "FUNERAL TOLL",   /* doom: a slow riff in fifths that keeps falling on the tritone */
-      { 40, 70, 110, 60,   104, 84, 104, 40,   56, 48, 40, 50,   30, 90, 82, 60,   84, 24, 116, 108,   62, 0, 0, 2 },
-      { 2, 0, 1 }, { 84, 72, 78 }, { NO_LFO, { VS_PAN + 1, 5, 84, 0 }, NO_LFO },
-      /* the riff  */ "@<0212@:%-2D4@8042232D6322414|.@H878K::69886%-2|@<0212@<D4@8042232D6322414|"
-      /* the march */ "@3010212@3014232@3010212B414|7484K8:69286\"-2|@8@44232@8B414|"
-      /* the end   */ "@L&-4AL$-4|.8ND$-4.8=<;<|%@P!A@%D@|" },
-    { "BODY COUNT  ",   /* EBM: sixteenths in octaves, a struck plate for a backbeat */
-      { 60, 60, 110, 40,   80, 60, 40, 50,   60, 48, 10, 64,   5, 100, 50, 90,   70, 30, 122, 108,   122, 0, 2, 1 },
-      { 3, 1, 4 }, { 98, 118, 70 }, { NO_LFO, NO_LFO, NO_LFO },
-      /* the drill */ "@1017101@1017101@1017101@1016171@1017101@1017101A1118111A1016111|.4G1.7G1.7G1.571.1G1.1X1.1|@HA8|"
-      /* the push  */ "@101P171@1.101:1@101P171A1.16181|.4G1.271.4G1.1:1X1|@30302@313-2|"
-      /* the break */ "@2.1@2.1@2.201G161A201|.<G1.3.<G171X1X1|%@P'AP|" },
-    { "NO LIGHT    ",   /* dark ambient: LEAD's pattern is shorter, so it never falls twice in the same place */
-      { 20, 90, 120, 90,   118, 100, 112, 46,   30, 16, 70, 50,   30, 90, 82, 60,   100, 0, 120, 112,   50, 0, 4, 1 },
-      { 5, 2, 3 }, { 92, 127, 92 }, { NO_LFO, { VS_PAN + 1, 6, 104, 0 }, { VS_INDEX + 1, 7, 88, 0 } },
-      /* below  */ "0J.61D.<|;6.:86.6>8.<|&0P$1@'0@|"
-      /* deeper */ "3J.61>0>.4|.4:8.876.>|#3P&1D%0<|" },
+    { "BLACK MOTOR ",   /* CUdGEL has the drums, in a project of the same name */
+      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 110, 20, 50,   5, 110, 44, 110,   66, 44, 127, 104,   147, 0, 4, 2 },
+      /* the engine turning over */ ".101@101.101@101.101@101.1A1D101.101@101.101@101.101@101P1A1T1D1|.3@1.2D1.3@1.2A1.2|%0@!0@|"
+      /* the drill, and a struck pipe that never lands in the same place */ "@1010111@101A101@101011101A1D1T1|P1.2@1.2D1.2@1.2A1.3@1.2@1.4|0P!1@$4@|"
+      /* flat out: a slow scream over it */ "@2.1P101@1A1P1@2.1P1D1@1T1P1|@6!A6D4@6$E6D4|.2@2.2@2.2@2.2!A2|" },
+    { "GRAVE WEIGHT",   /* the same, slower and with more on top of it */
+      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 78, 20, 50,   5, 110, 44, 110,   84, 44, 127, 104,   104, 0, 2, 2 },
+      /* the riff */ "@602D4@8.2A202A2T4|.8P8.8T4D4|@@!D8A8|"
+      /* the crawl */ "@101.101P2.2@1.101.1A2.2@101.101P2.2T1.1D1.1A2P2|@8.8$A8D8|0P!1@$4@|" },
+    { "FUNERAL TOLL",   /* a march for one machine: the plate is its drum */
+      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 78, 20, 50,   5, 110, 44, 110,   84, 44, 127, 104,   100, 0, 0, 2 },
+      /* the riff */ "@602D4A4@82232T4|.8@6.1@1.8@4@2P2|%@P|"
+      /* the march */ "@3010212@301T2D2|P2.2@2.2@1@1.2X2.2|@8!A4D4|"
+      /* the end */ "@2.2@2.2A2.2D2.2|.8P4.2P2|@@%D@|" },
+    { "BODY COUNT  ",   /* sixteenths, a struck plate for a backbeat */
+      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 110, 20, 50,   5, 110, 44, 110,   60, 44, 127, 104,   150, 0, 2, 2 },
+      /* the drill */ "@10101A1@10101D1@10101A1P101T1D1|.4@2.101.4@2P101|@HA8|"
+      /* the push */ "@1P1.101@1.1P1A1@1P1.101D1.1T1A1|.4@1.2A1.4@1.1X1T1|@30302@3A3D2|"
+      /* the break */ "@2.1P1.2@101@2.1T1A1D1P1T1|.4@1.3.3P1X1P1T1P1|%@P'AP|" },
+    { "NO LIGHT    ",   /* a wall of noise with something moving inside it */
+      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 110, 20, 50,   5, 110, 44, 110,   96, 44, 127, 104,   80, 0, 4, 2 },
+      /* below */ "@6P2@8A6P2D8|.4T4.8@6.2$A4.4|&0P$1@'0@|"
+      /* deeper */ "P4@4T4D4P4@4X2T2A4|@@$D8|#0P&1@%4@|" },
 };
-/* The sounds of the first two projects, a line for each pattern: three built-ins
- * and how loud; then what is different in them: line, which byte of its struct
- * vs_kit, value. */
-static const uint8_t scenes[][6] = {
-    { 3, 4, 0, 104, 80, 76 }, { 0, 1, 4, 98, 96, 66 }, { 1, 0, 1, 94, 80, 64 }, { 2, 0, 1, 86, 74, 78 }, { 1, 3, 2, 90, 92, 92 },
+/* The sounds, a line for each pattern: three built-ins and how loud. Then what
+ * is different in them: patterns (a bit each), which byte of struct vs_kit, value. */
+#define VS_STOCK_PATS 13
+static const uint8_t stock_first[VS_STOCKS] = { 0, 3, 5, 8, 11 };
+static const uint8_t scenes[VS_STOCK_PATS][6] = {
+    { 3, 1, 4, 124, 88, 70 }, { 3, 1, 1, 122, 92, 72 }, { 1, 5, 4, 124, 70, 78 },
+    { 2, 1, 1, 122, 92, 78 }, { 1, 5, 3, 122, 72, 86 },
+    { 2, 1, 1, 122, 102, 74 }, { 3, 1, 1, 124, 102, 74 }, { 2, 1, 4, 122, 104, 80 },
+    { 3, 1, 4, 127, 104, 70 }, { 3, 1, 1, 127, 104, 72 }, { 1, 1, 4, 124, 106, 78 },
+    { 1, 5, 3, 122, 74, 92 }, { 2, 4, 3, 122, 78, 94 },
 };
-static const uint8_t scene_set[][3] = {
-    { 0, VS_NPARAM + VS_CUT, 60 }, { 1, VS_NPARAM + VS_CUT, 72 }, { 1, VS_NPARAM + VS_TUNE, 36 },
-    { 1, VS_DECAY, 62 }, { 1, VS_SUS, 40 }, { 2, VS_NPARAM + VS_CUT, 58 },
-    { 2, VS_NPARAM + VS_TUNE, 36 }, { 3, VS_NPARAM + VS_CUT, 56 }, { 3, VS_NPARAM + VS_TUNE, 36 },
-    { 4, VS_NPARAM + VS_TUNE, 54 }, { 4, VS_NPARAM + VS_CUT, 56 },
+#define SK(q, t, p, v) { (q) & 255u, (q) >> 8, (t) * VS_NPARAM + (p), v }
+#define SM(q, t, k, v) { (q) & 255u, (q) >> 8, offsetof(struct vs_kit, lfo) + (t) * 8 + 4 + (k), v }   /* LFO 2: DEST RATE DEPTH SHAPE */
+#define ALL  0x1fffu
+#define FOLD 60
+static const uint8_t scene_set[][4] = {
+    /* BASS: folded, and LFO 2 opens and closes the folds */
+    SK(ALL, 0, VS_DRIVE, 30), SK(ALL, 0, VS_DTYPE, FOLD), SK(ALL, 0, VS_SHAPE, 30), SK(ALL, 0, VS_CUT, 66),
+    SM(ALL, 0, 0, VS_SHAPE + 1), SM(ALL, 0, 1, 5), SM(ALL, 0, 2, 100), SM(ALL, 0, 3, 1),
+    SK(0x0c14u, 0, VS_DRIVE, 22), SK(0x0c14u, 0, VS_SHAPE, 14),
+    /* LEAD: the plate folded too, the voices rasped */
+    SK(ALL, 1, VS_DRIVE, 96), SK(0x06efu, 1, VS_TUNE, 60), SM(ALL, 1, 0, VS_SUB + 1), SM(ALL, 1, 1, 6), SM(ALL, 1, 2, 104),
+    /* DRONE: driven hard, and swelling */
+    SK(ALL, 2, VS_DRIVE, 100), SK(ALL, 2, VS_DTYPE, 100), SK(ALL, 2, VS_SHAPE, 60), SK(ALL, 2, VS_FDBK, 90), SK(ALL, 2, VS_INDEX, 72), SK(ALL, 2, VS_CUT, 84),
+    SM(ALL, 2, 0, VS_INDEX + 1), SM(ALL, 2, 1, 6), SM(ALL, 2, 2, 110), SM(ALL, 2, 3, 1),
 };
-/* their locks: project << 4 | pattern << 2 | track, step, parameter, value */
-#define SL(n, q, t, s, p, v) { (n) << 4 | (q) << 2 | (t), s, p, v }
-static const uint8_t stock_locks[][4] = {
-    SL(3, 0, 0, 14, VS_CUT, 52), SL(3, 0, 0, 15, VS_CUT, 62), SL(3, 0, 0, 28, VS_CUT, 46), SL(3, 0, 0, 30, VS_CUT, 62), SL(3, 0, 0, 31, VS_CUT, 74),
-};
+#undef SK
+#undef SM
+#undef ALL
+#undef FOLD
 VS_CTRL static uint8_t bend_slide(unsigned t) { return t == VS_DRONE_T ? 72 : (uint8_t)(20 + 8 * t); }
 VS_CTRL static void bend_defaults(struct vs_state *s) { for (unsigned t = 0; t < VS_TRACKS; ++t) { s->bend[t][0] = 12; s->bend[t][1] = bend_slide(t); } }
 /* The sound in use becomes pattern q's, or the other way round */
@@ -1046,35 +1050,23 @@ VS_CTRL static void set_title(const char *s) { for (unsigned i = 0; i < VS_NAME_
 const char *vs_stock_name(unsigned i) { return i < VS_STOCKS ? stocks[i].name : 0; }
 VS_CTRL void vs_engine_load_stock(unsigned n)
 {
-    const struct stock *k = &stocks[n % VS_STOCKS];
+    const struct stock *k = &stocks[n %= VS_STOCKS];
     kit_defaults();
     copy(st.name, k->name, VS_NAME_LEN); copy(st.mparam, k->master, VS_NMPARAM);
-    for (unsigned t = 0; t < VS_TRACKS; ++t) {
-        struct vs_sound s;
-        vs_sound_builtin(t, k->sound[t], &s);
-        for (unsigned i = 0; i < 4; ++i) s.lfo[1][i] = k->lfo[t][i];
-        s.param[VS_LEVEL] = k->level[t];
-        vs_sound_set(t, &s);
-    }
-    kit_all(&st);                                           /* the same sound for every pattern */
-    if (n < 2u) {                                           /* but in the first two projects each has its own */
-        const unsigned first = n * 3u;
-        for (unsigned q = 0; q < 3u - n; ++q) {
-            const uint8_t *s = scenes[first + q]; struct vs_kit *d = &st.kit[q];
-            for (unsigned t = 0; t < VS_TRACKS; ++t) {
-                struct vs_sound b;
-                vs_sound_builtin(t, s[t], &b);
-                copy(d->param[t], b.param, VS_NPARAM); copy(d->lfo[t], b.lfo, sizeof b.lfo);
-                d->param[t][VS_LEVEL] = s[3 + t];
-            }
-            for (unsigned i = 0; i < sizeof scene_set / sizeof scene_set[0]; ++i)
-                if (scene_set[i][0] == first + q) ((uint8_t *)d)[scene_set[i][1]] = scene_set[i][2];
-        }
-        kit_get(0);
-    }
+    kit_all(&st);
     const char *c = k->notes;
     unsigned q = 0;
     for (; *c; ++q) {
+        const unsigned at = stock_first[n] + q;
+        struct vs_kit *d = &st.kit[q];
+        for (unsigned t = 0; t < VS_TRACKS; ++t) {
+            struct vs_sound b;
+            vs_sound_builtin(t, scenes[at][t], &b);
+            copy(d->param[t], b.param, VS_NPARAM); copy(d->lfo[t], b.lfo, sizeof b.lfo);
+            d->param[t][VS_LEVEL] = scenes[at][3 + t];
+        }
+        for (unsigned i = 0; i < sizeof scene_set / sizeof scene_set[0]; ++i)
+            if ((scene_set[i][0] | (unsigned)scene_set[i][1] << 8) >> at & 1u) ((uint8_t *)d)[scene_set[i][2]] = scene_set[i][3];
         struct vs_pattern *p = &st.pattern[q];
         unsigned bars = 1;
         for (unsigned t = 0; t < VS_TRACKS; ++t, ++c) {
@@ -1097,10 +1089,7 @@ VS_CTRL void vs_engine_load_stock(unsigned n)
         st.song[q].pattern = (uint8_t)q; st.song[q].bars = (uint8_t)(bars < 2u ? 4u : bars * 2u);
     }
     st.song_len = (uint8_t)q;
-    for (unsigned i = 0; i < sizeof stock_locks / sizeof stock_locks[0]; ++i) {
-        const uint8_t *l = stock_locks[i];
-        if (l[0] >> 4 == n) vs_lock_set(l[0] >> 2 & 3u, l[1], l[0] & 3u, l[2], l[3]);
-    }
+    kit_get(0);
 }
 /* NEW PROJECT: the same sounds, nothing in any pattern, no song */
 VS_CTRL void vs_engine_new_project(void) { kit_defaults(); set_title("NEW DEPTHS"); }

@@ -33,8 +33,8 @@ TANK: a feedback reverb with the overdrive inside it, that you play with your ha
 - **A sequencer:** 16 patterns of up to 64 steps, each with its own sound and effects that change with it. Each track has its own
   length, and there are ratchets, accents, pitch bends, a sound lock on any step, song mode and two LFOs a track.
 - **18 built-in sounds,** six a track, and room to save your own.
-- **Five stock projects:** BLACK MOTOR (fast dark techno) and GRAVE WEIGHT (doom), made to play with CUdGEL's projects of the same
-  names, and FUNERAL TOLL (doom), BODY COUNT (heavy EBM) and NO LIGHT (dark ambient), which need nothing else plugged in.
+- **Five stock projects,** all hard industrial: BLACK MOTOR (147 BPM) and GRAVE WEIGHT (104 BPM), made to play with CUdGEL's projects
+  of the same names, and FUNERAL TOLL (a slow march), BODY COUNT (150 BPM) and NO LIGHT (a wall of noise), which need nothing else plugged in.
 
 ## Put it on an FM-1
 

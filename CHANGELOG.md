@@ -2,9 +2,11 @@
 
 ## Unreleased (0.1.0)
 
-- Two new stock projects, made to be played together with CUdGEL: BLACK MOTOR in slot 12, fast dark techno at 140 BPM with three
-  patterns, and GRAVE WEIGHT in slot 13, doom at 68 BPM with two. CUdGEL has the drums under the same names, in the same slots and
-  with the same pattern numbers. Every pattern has its own sounds. The other three projects are as they were.
+- **All five stock projects are hard industrial now:** folded basses, struck plates and drones driven until they grind, faster than
+  before and with a sound for every pattern. FUNERAL TOLL goes from 62 to 100 BPM, BODY COUNT from 122 to 150 and NO LIGHT, once
+  dark ambient, is a wall of noise at 80. The 18 built-in sounds are as they were.
+- Two of them are made to be played together with CUdGEL: BLACK MOTOR in slot 12, 147 BPM with three patterns, and GRAVE WEIGHT in
+  slot 13, 104 BPM with two. CUdGEL has the drums under the same names, in the same slots and with the same pattern numbers.
 - A new FM-1 starts with BLACK MOTOR instead of FUNERAL TOLL.
 - Fixed: a small click when the next pattern's sound was much quieter or louder than the one before.
 - Every pattern has its own sound: all three tracks, their LFOs and bend settings, the mixer and the effects. Everything changes at
@@ -16,7 +18,7 @@
 - She Who Weeps talks with CUdGEL's Magic Maker while the two are linked, taking turns. It needs a CUdGEL build that does it too.
 - Steadier with an incoming clock, above all over Bluetooth, where the pulses come in clumps: the steps follow the clock's average
   instead of each pulse, and TEMPO reads it more exactly. While a clock comes in, the LINK page shows how uneven it is.
-- Three new stock projects that need no drum machine: FUNERAL TOLL (doom), BODY COUNT (heavy EBM) and NO LIGHT (dark ambient), each
+- Three new stock projects that need no drum machine: FUNERAL TOLL, BODY COUNT and NO LIGHT, each
   with its patterns and a song. They are in project slots 14 to 16 until you save over them. They replace the old demo.
 - 18 new built-in sounds, six a track. GROWL, on BASS, is the one to hold down.
 - Fixed: a long held note could drop out when later steps with locks played.

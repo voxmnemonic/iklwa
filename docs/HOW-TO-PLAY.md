@@ -31,11 +31,11 @@ themselves, or press any key to skip to the grid. Then press **PLAY**. The first
 
 | Slot | Project | What it is | Patterns |
 |---|---|---|---|
-| 12 | **BLACK MOTOR** | Fast, dark techno, 140 BPM. Made to play with CUdGEL | 1 the engine turning over, 2 the drill, 3 flat out |
-| 13 | **GRAVE WEIGHT** | Doom, 68 BPM. Made to play with CUdGEL | 1 the riff, 2 the crawl |
-| 14 | **FUNERAL TOLL** | Doom, 62 BPM. A slow riff in fifths that keeps falling on the tritone | 1 the riff, 2 the march, 3 the end |
-| 15 | **BODY COUNT** | Heavy EBM, 122 BPM. Sixteenths in octaves, with a struck plate for a backbeat | 1 the drill, 2 the push, 3 the break |
-| 16 | **NO LIGHT** | Dark ambient, 50 BPM. LEAD's pattern is shorter than the others, so it keeps landing somewhere new | 1 below, 2 deeper |
+| 12 | **BLACK MOTOR** | Hard industrial, 147 BPM. Made to play with CUdGEL | 1 the engine turning over, 2 the drill, 3 flat out |
+| 13 | **GRAVE WEIGHT** | The same, slower and heavier, 104 BPM. Made to play with CUdGEL | 1 the riff, 2 the crawl |
+| 14 | **FUNERAL TOLL** | A march, 100 BPM. The struck plate is its drum | 1 the riff, 2 the march, 3 the end |
+| 15 | **BODY COUNT** | Flat-out sixteenths, 150 BPM, with a struck plate for a backbeat | 1 the drill, 2 the push, 3 the break |
+| 16 | **NO LIGHT** | A wall of noise, 80 BPM, with something moving inside it | 1 below, 2 deeper |
 
 **To load one:** tap SAVE, turn K1 to its slot, and tap white key 1. Nothing else needs to be plugged in.
 

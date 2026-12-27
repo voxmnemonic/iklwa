@@ -141,7 +141,7 @@ struct vs_sound {
 enum { VS_PERF_BLOOM = 1, VS_PERF_ENTOMB = 2, VS_PERF_DROWN = 4, VS_PERF_DESCENT = 8 };
 
 /* --- Lifecycle --- */
-void vs_engine_init(void);                         /* and FUNERAL TOLL */
+void vs_engine_init(void);                         /* and the first stock project */
 struct vs_state *vs_state(void);
 #define VS_STOCKS 5                 /* the projects it ships with, in the last slots */
 void vs_engine_load_stock(unsigned i);             /* then vs_engine_apply_all */
