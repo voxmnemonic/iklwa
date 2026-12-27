@@ -9,6 +9,7 @@ firmware/   screen.c         FM-1 glue: flash storage, LCD, LEDs; vs_midi.h is M
 host/                        tests that run on a PC
 web/                         the browser build; two-box/ plays it with CUdGEL
                              bluetooth-test.html: a computer plays CUdGEL's part over Bluetooth MIDI, and times the answers
+fmhub.json                   the card on the firmware hub
 tools/      assemble_firmware.sh, run_tests.sh, doc_screens.sh, and the checks they and CI run
 ```
 
@@ -33,10 +34,19 @@ SHA-256, and builds M-VAVE's [fm1_open](https://github.com/M-VAVE/fm1_open) at a
 | Trigger | What happens |
 |---|---|
 | Pull request | The tests and a full build. Nothing is published |
+| A `v*` tag | The same, and a GitHub Release (below) |
 | *Actions > Build firmware > Run workflow*, on any branch | The same, and `IKLwA-FM1.fwsc` goes to the `iklwa-preview` branch |
 
 The build's summary shows the flash and heap left. The build fails if the image is too big, the heap too small, or anything the
-audio interrupt uses is not in RAM (`tools/check_audio_ram.py`). There is no release job yet.
+audio interrupt uses is not in RAM (`tools/check_audio_ram.py`).
+
+**Releasing.** Set `VERSION`, give `CHANGELOG.md` a `## vX.Y.Z` section (it becomes the release notes) and merge. Then push the tag
+`vX.Y.Z` on `main`, or make a release with that new tag on GitHub. CI refuses a tag that doesn't match `VERSION`. It attaches
+`IKLwA-FM1-vX.Y.Z.fwsc`, the checksums and the licences, and puts the same firmware on the `iklwa-release` branch, which the emulator
+links open. A tag with a dash (`v1.1.0-rc1`) makes a pre-release and leaves that branch alone.
+
+**The firmware hub.** `fmhub.json` is the card on [thefirmwarehub.com](https://thefirmwarehub.com/submit/), which reads it from `main`
+every three hours and takes new releases by itself. Its text can be 300 characters at most.
 
 By hand, on Windows with that toolchain:
 

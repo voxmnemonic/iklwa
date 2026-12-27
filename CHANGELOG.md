@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased (0.1.0)
+## Unreleased
+
+## v1.0.0
+
+The first release. IKLwA turns the FM-1 into a three-track synth with a reverb you play.
+
+- **BASS,** three oscillators into a four-pole ladder filter; **LEAD,** ten wavetables with a path that scans them; **DRONE,** four
+  FM layers in fifths, octaves or something worse. Six kinds of distortion on every track.
+- **The TANK:** chorus into a feedback reverb with the overdrive inside it. Hold BLOOM, ENTOMB, DROWN or DESCENT to play it.
+- **16 patterns** of up to 64 steps, each with its own sound and effects. Ratchets, accents, pitch bends, sound locks, two LFOs a
+  track, ducking and song mode.
+- **18 built-in sounds,** with room for your own, and **five stock projects,** all hard industrial. BLACK MOTOR and GRAVE WEIGHT
+  also play together with CUdGEL's projects of the same names.
+- **MIDI:** follows clock, start and stop, Program Change picks the pattern, and notes and pitch bend play the tracks.
+- Projects and sounds saved with a preview build still load.
+
+## Preview builds, before v1.0.0
 
 - The DUCK page uses CUdGEL v1.4.0's track names: FROM says PIPE and SLAB where it said BASS and 2OSC. They duck as before.
 - **All five stock projects are hard industrial now:** folded basses, struck plates and drones driven until they grind, faster than
@@ -19,6 +35,8 @@
 - She Who Weeps talks with CUdGEL's Magic Maker while the two are linked, taking turns. It needs a CUdGEL build that does it too.
 - Steadier with an incoming clock, above all over Bluetooth, where the pulses come in clumps: the steps follow the clock's average
   instead of each pulse, and TEMPO reads it more exactly. While a clock comes in, the LINK page shows how uneven it is.
+- Fixed: after a gap in the incoming clock, as when Bluetooth drops out for a moment, the steps could run seconds ahead or behind
+  and stay there. They now find their place again.
 - Three new stock projects that need no drum machine: FUNERAL TOLL, BODY COUNT and NO LIGHT, each
   with its patterns and a song. They are in project slots 14 to 16 until you save over them. They replace the old demo.
 - 18 new built-in sounds, six a track. GROWL, on BASS, is the one to hold down.

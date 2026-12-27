@@ -1,0 +1,13 @@
+{
+  "displayname": "IKLwA",
+  "what": "A dark, heavy three-track synth: a three-oscillator BASS, a wavetable LEAD and a four-layer DRONE, with distortion on each. All of it runs into the TANK, a feedback reverb you overdrive, freeze and drown the mix in. 16 patterns with their own sounds, locks, pitch bends, LFOs and song mode.",
+  "author": "VoXTECH",
+  "kinds": [
+    "synth"
+  ],
+  "play": "https://joakimeriksson.github.io/fm1-emu/?package=https://raw.githubusercontent.com/voxmnemonic/iklwa-fm1/iklwa-release/IKLwA-FM1.fwsc&name=IKLwA&mhz=200",
+  "cheat": "https://github.com/voxmnemonic/iklwa-fm1/blob/main/docs/HOW-TO-PLAY.md",
+  "image": "docs/hub-card.png",
+  "color": "#EB1E28",
+  "sounds": "none"
+}
