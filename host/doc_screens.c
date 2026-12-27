@@ -52,13 +52,14 @@ static int f_slot_info(unsigned i, char name[13])
 int main(void)
 {
     vs_engine_init();
-    vs_engine_load_stock(1); vs_engine_apply_all();
+    vs_engine_load_stock(3); vs_engine_apply_all();
     used[0] = 1; slot[0] = *vs_state(); memcpy(slot[0].name, "MY FIRST JAM", 12);
     struct vs_ui_hooks h = { f_save, f_slot_save, f_slot_load, f_slot_erase, f_slot_info };
     vs_ui_init(&h);
     in.knob = 600; in.battery = 630;
     step(); tick_ms(3000); shot("boot"); tick_ms(1700); shot("boot2");
-    now = 9600; step(); linked = 1;
+    in.keys = 1; now = 9600; step(); in.keys = 0;            /* a key clears the words */
+    linked = 1;
 
     tap(VS_B_PLAY); tick_ms(3000); shot("grid_bass");
     key(black_keys[1]); tick_ms(1200); shot("grid_lead");
@@ -107,6 +108,7 @@ int main(void)
     tap(VS_B_SEQ); tap(VS_B_PLAY); tick_ms(3000); shot("stopped");
     tap(VS_B_SAVE); key(black_keys[1]); for (int i = 0; i < 3; ++i) knob(0, 1);
     key(white_keys[0]); tick_ms(1600); shot("sounds");
+    vs_ui_init(&h); tick_ms(6300); shot("intro_a"); tick_ms(2700); shot("intro_b"); tick_ms(3000); shot("intro");
     puts("doc screens written");
     return 0;
 }
