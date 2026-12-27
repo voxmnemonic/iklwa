@@ -136,7 +136,7 @@ static const uint32_t tab_ratio_q16[16] = {
 };
 static const char *const dist_text[VS_NDIST] = { "SOFT", "HARD", "FOLD", "RECT", "FUZZ", "RASP" };
 static const char *const node_text[VS_NNODE] = { "CLEAN", "GRIT", "FOLD", "RUST" };
-static const char *const from_text[VS_NDKFROM] = { "AUTO", "BEAT", "KICK", "SNAR", "BASS", "HATC", "HATO", "TOM", "2OSC", "STMP", "ANY" };
+static const char *const from_text[VS_NDKFROM] = { "AUTO", "BEAT", "KICK", "SNAR", "PIPE", "HATC", "HATO", "TOM", "SLAB", "STMP", "ANY" };
 static const char *const rel_text[VS_DK_RELS] = { "1/32", "1/16", "1/16D", "1/8", "1/8D", "1/4", "1/4D", "1/2" };
 static const uint8_t rel_32nds[VS_DK_RELS] = { 1, 2, 3, 4, 6, 8, 12, 16 };
 static const char *const track_names[VS_TRACKS] = { "BASS", "LEAD", "DRONE" };
