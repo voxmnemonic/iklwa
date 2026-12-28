@@ -1035,7 +1035,7 @@ static void draw_lfo(uint32_t now)
         bottom(now, "LFO/OCT: LFO 1-2  BLACK KEYS: TRACK");
 }
 
-/* --- FILES: one slot per row --- */
+/* --- FILES: one slot per row, the stock projects (S1 on) first --- */
 static void draw_files(uint32_t now)
 {
     struct vs_state *s = vs_state();
@@ -1055,16 +1055,19 @@ static void draw_files(uint32_t now)
     }
     vs_gfx_hline(0, 46, VS_W, INK);
     const int rows = 5, rh = 29, ly = 49;
+    const int stocks = FILE_STOCKS;
+    if (file_top > FILE_ROWS - rows) file_top = FILE_ROWS - rows;
     if (ui.file_cur < file_top) file_top = ui.file_cur;
     if (ui.file_cur >= file_top + rows) file_top = ui.file_cur - rows + 1;
     for (int r = 0; r < rows; ++r) {
         int i = file_top + r, y = ly + r * rh, sel = i == ui.file_cur;
         uint8_t c = sel ? BG : INK;
         if (sel) vs_gfx_rect(0, y, VS_W, rh - 2, INK);
-        char n[4]; sint(n, i + 1, 2);
+        char n[4]; sint(n, i < stocks ? i + 1 : i - stocks + 1, 2);
+        if (i < stocks) n[0] = 'S';
         vs_gfx_text_bold(4, y + 6, n, c, 2);
         vs_gfx_text_bold(40, y + 6, ui.slot_used[i] ? ui.slot_name[i] : "- - -", c, 2);
-        if (i == (ui.bank ? SND_AT(ui.bank - 1) - 1 : s->slot)) vs_gfx_rect(VS_W - 14, y + 10, 6, 6, c);
+        if (i == (ui.bank ? SND_AT(ui.bank - 1) - 1 : s->slot + stocks)) vs_gfx_rect(VS_W - 14, y + 10, 6, 6, c);
         if (!sel) dotted(0, y + rh - 2, VS_W);
     }
     static const char *const soft[4] = { "1 LOAD", "2 SAVE", "3 CLEAR", "4 NEW" };
@@ -1135,7 +1138,7 @@ static const char *home_line(uint32_t now)
     return talk ? talk : her_lines[(now / 4500u * 7u) % (unsigned)N_LINES];
 }
 
-/* Her line, on one row. While flip < 260 the letters spin before they
+/* Her line, on one row, its letters twice as tall. While flip < 260 the letters spin before they
  * settle, like a departures board. */
 static void words(const char *say, int y, int flip)
 {
@@ -1144,6 +1147,8 @@ static void words(const char *say, int y, int flip)
         ln[n] = say[n] <= ' ' ? ' ' : flip < 260 && (int)(vs_gfx_rand() % 260u) > flip ? (char)('A' + vs_gfx_rand() % 26u) : say[n];
     ln[n] = 0;
     vs_gfx_text_center(VS_W / 2, y, ln, BG, 1);
+    for (int i = 16 * VS_STRIDE; i--;)                        /* each row of the band twice, from the last up */
+        vs_fb[y * VS_STRIDE + i] = vs_fb[(y + i / VS_STRIDE / 2) * VS_STRIDE + i % VS_STRIDE];
 }
 static void oval(int cx, int cy, int rx, int ry, uint8_t c)
 {
@@ -1247,7 +1252,7 @@ static void perf_overlay(uint32_t now)
     }
     if (!pf) return;
     const char *word = pf & VS_PERF_DESCENT ? "DESCENT" : pf & VS_PERF_DROWN ? "DROWN" : pf & VS_PERF_ENTOMB ? "ENTOMB" : "BLOOM";
-    int y = 98 + (pf & VS_PERF_DESCENT ? vs_gfx_isin((int)(now / 6u)) * 3 / 127 : 0), tw = vs_gfx_text_bold_width(word, 4);
+    int y = (ui.view == VIEW_HOME ? 92 : 98) + (pf & VS_PERF_DESCENT ? vs_gfx_isin((int)(now / 6u)) * 3 / 127 : 0), tw = vs_gfx_text_bold_width(word, 4);
     vs_gfx_rect(0, y, VS_W, 46, INK);
     vs_gfx_rect(0, y + 2, VS_W, 1, BG); vs_gfx_rect(0, y + 43, VS_W, 1, BG);
     vs_gfx_text_bold((VS_W - tw) / 2, y + 7, word, BG, 4);
@@ -1273,7 +1278,7 @@ static void home_filters(void)
     }
 }
 
-enum { FLOOR = 148 };                                        /* on HOME she has the screen down to here */
+enum { FLOOR = 139 };                                        /* on HOME she has the screen down to here */
 static void home_knobs(uint32_t now);
 static void draw_home(uint32_t now)
 {
@@ -1315,11 +1320,11 @@ static void draw_home(uint32_t now)
 static void home_knobs(uint32_t now)
 {
     vs_gfx_rect(0, FLOOR, VS_W, VS_H - FLOOR, BG);
-    vs_gfx_rect(0, FLOOR, VS_W, 13, INK);
+    vs_gfx_rect(0, FLOOR + 2, VS_W, 20, INK);
     static const char *shown; static uint32_t shown_at;
     const char *say = home_line(now);
     if (say != shown) { shown = say; shown_at = now; }
-    words(say, FLOOR + 3, now - shown_at < 260u ? (int)(now - shown_at) : 260);
+    words(say, FLOOR + 5, now - shown_at < 260u ? (int)(now - shown_at) : 260);
     home_filters();
     /* the knobs: the track's FILTER page; the one turned last is inverted */
     for (int k = 0; k < 4; ++k) {

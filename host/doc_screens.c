@@ -89,7 +89,7 @@ int main(void)
     tap(VS_B_LFO); for (int i = 0; i < 12; ++i) knob(0, 1); knob(1, 1); knob(2, 40); tick_ms(700); shot("lfo"); knob(2, -40); for (int i = 0; i < 12; ++i) knob(0, -1); tap(VS_B_ARP); knob(0, 1); knob(0, 1); knob(0, 1); tick_ms(700); shot("mixer");
     tap(VS_B_SCL); key(white_keys[2]); tick_ms(900); shot("corrupt"); key(white_keys[2]);
     tap(VS_B_SCL); tap(VS_B_EDIT); key(black_keys[2]); tick_ms(900); shot("keys"); tap(VS_B_EDIT); tap(VS_B_EDIT);
-    tap(VS_B_SAVE); for (int i = 0; i < 15; ++i) knob(0, 1); tick_ms(1500); shot("files");
+    tap(VS_B_SAVE); knob(0, 1); knob(0, 1); knob(0, 1); knob(0, 1); knob(0, 1); tick_ms(1500); shot("files");
     tap(VS_B_SEQ); key(black_keys[1]);
     in.keys |= 1u << black_keys[8]; hold_for(900); shot("bloom"); in.keys = 0; step(); tick_ms(1200);
     in.keys |= 1u << black_keys[9]; hold_for(900); hold_for(300); shot("entomb"); in.keys = 0; step(); tick_ms(1200);

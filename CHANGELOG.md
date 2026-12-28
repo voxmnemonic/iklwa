@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The stock projects are at the top of FILES,** as S1 to S5, above your 16 slots. They are always there: a save can no longer
+  hide one. Saving on one moves you to your first empty slot, and SAVE again saves there. Your own projects stay in the slots they
+  are in.
+- She Who Weeps's words on HOME are twice as tall, so they are easier to read.
+
 ## v1.1.0
 
 - **Play with CUdGEL over Bluetooth:** [CUdGEL v1.5.0](https://github.com/voxmnemonic/CUdGEL/releases) finds a second FM-1 running IKLwA and leads
