@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.1.0
+
+- **Play with CUdGEL over Bluetooth:** [CUdGEL v1.5.0](https://github.com/voxmnemonic/CUdGEL/releases) finds a second FM-1 running IKLwA and leads
+  it, with no cable. On CUdGEL, hold EDIT and press GLO.
+- Two new wavetables on LEAD, twelve in all: GULLET, a low, gravelly throat, and HOWL, nearly a pure tone that climbs. Your projects
+  and sounds keep the tables they had. An older build can't load projects or sounds saved from this one on.
 - Fixed: after a gap in the incoming clock, as when Bluetooth drops out for a moment, the steps could run seconds ahead or behind
   and stay there. They now find their place again.
 - The DUCK page uses CUdGEL v1.4.0's track names: FROM says PIPE and SLAB where it said BASS and 2OSC. They duck as before.

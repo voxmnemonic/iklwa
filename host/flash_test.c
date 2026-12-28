@@ -173,6 +173,27 @@ int main(void)
         CHECK(sound_store(47, &a, VS_SND_WRITE) == 0 && sound_store(47, &a, VS_SND_ERASE) == 0 && sound_store(47, &b, VS_SND_READ) != 0, "clear");
         CHECK(project_info(8, nm) == 1, "projects still there");
     }
+    {   /* saved when there were ten tables: projects and LEAD's sounds stay on theirs, for every value the knob had */
+        for (unsigned v = 0; v < 128; ++v) {
+            struct vs_sound a, b; struct vs_header h3; const unsigned was = v * 10 >> 7;
+            vs_engine_new_project(); vs_engine_apply_all();
+            st->param[1][VS_WAVE] = st->kit[0].param[1][VS_WAVE] = (uint8_t)v; st->kit[7].param[1][VS_WAVE] = (uint8_t)(127 - v); st->param[0][VS_WAVE] = 100;
+            for (unsigned t = 0; t < 2; ++t) {
+                vs_sound_get(t, &a); a.param[VS_WAVE] = (uint8_t)v;
+                CHECK(sound_store(t * VS_SLOTS + 15, &a, VS_SND_WRITE) == 0, "save a sound");
+                uint8_t *rec = part + VS_SND_BASE + (t * VS_SLOTS + 15) * 4096; memcpy(&h3, rec, sizeof h3); h3.version = 1; memcpy(rec, &h3, sizeof h3);
+                CHECK(sound_store(t * VS_SLOTS + 15, &b, VS_SND_READ) == 0 && (t ? (b.param[VS_WAVE] * VS_TABLES >> 7) == (int)was : b.param[VS_WAVE] == v), "an old sound keeps its table");
+            }
+            CHECK(project_save(6) == 0, "save as version 3");
+            uint8_t *rec = part + VS_PROJ_BASE + 6u * VS_SLOT_BYTES;
+            memcpy(&h3, rec, sizeof h3); h3.version = 3; memcpy(rec, &h3, sizeof h3);
+            CHECK(project_load(6) == 0 && st->param[1][VS_WAVE] * VS_TABLES >> 7 == (int)was && st->kit[7].param[1][VS_WAVE] * VS_TABLES >> 7 == (int)((127 - v) * 10 >> 7)
+                  && st->param[0][VS_WAVE] == 100, "an old project keeps its tables");
+            const uint8_t now = st->param[1][VS_WAVE];
+            CHECK(project_load(6) == 0 && project_save(6) == 0 && project_load(6) == 0 && st->param[1][VS_WAVE] == now, "and moves only once");
+        }
+        vs_engine_load_stock(0); vs_engine_apply_all();
+    }
     st->song_on = 0; st->link = 7;
     /* MIDI routing */
     vs_device_midi((const uint8_t[]){0xfa}, 1);

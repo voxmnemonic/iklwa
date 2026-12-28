@@ -106,12 +106,14 @@ or NARROW. OSC 1 sets the root (TUNE), adds NOISE and has GLIDE. OSC 2 and OSC 3
 thicken it, and LEVEL. All of it goes through a four-pole low-pass that rounds off when pushed and whistles in tune with RES
 at the top.
 
-### LEAD: ten wavetables
+### LEAD: twelve wavetables
 
 <img src="screens/table.png" width="240" alt="LEAD's TABLE page"> <img src="screens/scan.png" width="240" alt="LEAD's SCAN page"> <img src="screens/table_step.png" width="240" alt="A step held on the TABLE page, with its own place">
 
 A table is eight waves in a row, and the sound moves smoothly between them. On **TABLE**, K1 picks one of SAW, SQUARE, PULSE,
-SYNC, FOLD, FM, VOWEL, ORGAN, BELL and GLITCH, and K3 (POSITION) is where in it the sound starts.
+SYNC, FOLD, FM, VOWEL, ORGAN, BELL, GLITCH, GULLET and HOWL, and K3 (POSITION) is where in it the sound starts. GULLET is a low
+throat, open and shut, with gravel an octave under it. HOWL starts as nearly a pure tone and climbs as POSITION goes up, so give
+it TRAVEL.
 
 The picture shows both halves of it. On the left are the table's eight waves, first at the bottom; the heavy line is what
 you hear now. On the right are the 16 steps, each drawn at the height of the wave it plays.
@@ -283,16 +285,16 @@ The synth plays on its own, and the stock projects are complete without drums. I
 pattern changes, and its kick for the duck. It has the same buttons and pages as
 [CUdGEL](https://github.com/voxmnemonic/CUdGEL), a separate drum firmware for another FM-1.
 
-CUdGEL's side of the USB-C link is still in testing and not in a CUdGEL release yet. With a CUdGEL build that has it,
-connect the two with a USB-C data cable, then on CUdGEL hold EDIT and press GLO. Both run on their batteries.
+CUdGEL v1.5.0 and newer lead IKLwA over Bluetooth, without a cable. Switch both on and disconnect IKLwA from any phone or
+computer. On CUdGEL, hold EDIT and press GLO, wait for LINKED (it can take half a minute), then press PLAY there.
 
 On the LINK page **K1-K4** choose what to follow: its clock and transport, its patterns, which drum ducks, its held moves.
-While a clock comes in, the bottom line shows its wobble: how far off its pulses come, in milliseconds. Over Bluetooth 5 to 15 is
+While a clock comes in, the bottom line shows its wobble: how far off its pulses come, in milliseconds. Over Bluetooth 5 to 20 is
 normal. The steps even it out.
 
 <img src="screens/talk.png" width="240" alt="HOME while linked: She Who Weeps says I CAN HEAR YOU THROUGH THE WATER">
 
-**They talk.** With a CUdGEL build that does it too, She Who Weeps and the Magic Maker hold a conversation, a line at a time in
+**They talk.** While the two are linked, She Who Weeps and the Magic Maker hold a conversation, a line at a time in
 turn. Open HOME on both to watch: whoever is listening opens their eyes and looks aside, and shows three dots. Their lines are
 also at the bottom of the grid and the other pages. If he falls silent, she says so and goes back to her own lines.
 
