@@ -285,16 +285,16 @@ The synth plays on its own, and the stock projects are complete without drums. I
 pattern changes, and its kick for the duck. It has the same buttons and pages as
 [CUdGEL](https://github.com/voxmnemonic/CUdGEL), a separate drum firmware for another FM-1.
 
-CUdGEL's side of the USB-C link is still in testing and not in a CUdGEL release yet. With a CUdGEL build that has it,
-connect the two with a USB-C data cable, then on CUdGEL hold EDIT and press GLO. Both run on their batteries.
+CUdGEL v1.5.0 and newer lead IKLwA over Bluetooth, without a cable. Switch both on and disconnect IKLwA from any phone or
+computer. On CUdGEL, hold EDIT and press GLO, wait for LINKED (it can take half a minute), then press PLAY there.
 
 On the LINK page **K1-K4** choose what to follow: its clock and transport, its patterns, which drum ducks, its held moves.
-While a clock comes in, the bottom line shows its wobble: how far off its pulses come, in milliseconds. Over Bluetooth 5 to 15 is
+While a clock comes in, the bottom line shows its wobble: how far off its pulses come, in milliseconds. Over Bluetooth 5 to 20 is
 normal. The steps even it out.
 
 <img src="screens/talk.png" width="240" alt="HOME while linked: She Who Weeps says I CAN HEAR YOU THROUGH THE WATER">
 
-**They talk.** With a CUdGEL build that does it too, She Who Weeps and the Magic Maker hold a conversation, a line at a time in
+**They talk.** While the two are linked, She Who Weeps and the Magic Maker hold a conversation, a line at a time in
 turn. Open HOME on both to watch: whoever is listening opens their eyes and looks aside, and shows three dots. Their lines are
 also at the bottom of the grid and the other pages. If he falls silent, she says so and goes back to her own lines.
 

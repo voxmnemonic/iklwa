@@ -65,6 +65,7 @@ troubleshooting.
 
 IKLwA plays on its own, or follows any drum machine's clock over MIDI. It has a sibling,
 [CUdGEL](https://github.com/voxmnemonic/CUdGEL), a separate drum firmware for a second FM-1 with the same buttons and pages.
+CUdGEL v1.5.0 and newer lead it over Bluetooth. [How](docs/HOW-TO-PLAY.md#with-a-drum-machine).
 
 ## Help, and the code
 
