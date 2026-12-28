@@ -67,8 +67,10 @@ cd build/fm1-synth
   flash is being written.
 - **Saves** are a versioned copy of `struct vs_state`, with their own magic, so CUdGEL's saves never load here or the other
   way round. To add a field, append it, raise `VS_VERSION` in `firmware/screen.c`, and keep loading the older size.
-  Version 1 had other BASS and LEAD voices and no bends, and version 2 one sound for every pattern; `vs_state_upgrade` carries
-  them over.
+  Version 1 had other BASS and LEAD voices and no bends, version 2 one sound for every pattern, and version 3 ten
+  wavetables; `vs_state_upgrade` carries them over. A track's own sounds have a version of their own, `VS_SND_VERSION`.
+- **A new wavetable** moves the others on the TABLE knob, so old saves must be converted (`vs_table_upgrade`), and the TABLE values
+  in `builtins` too.
 - **A sound for every pattern:** `param`, `mparam`, `lfo` and `bend` in `struct vs_state` are the sound in use, and `kit[]` holds
   every pattern's. The control loop works out the next pattern's coefficients ahead of time (`vs_lfo_tick`), the audio side takes
   them on the pattern's first step (`kit_flip`), and the control loop then moves the settings. Tempo, swing, key and scale are the

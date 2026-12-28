@@ -65,7 +65,7 @@ enum { VS_DK_AUTO, VS_DK_BEAT, VS_DK_TRACK, VS_DK_ANY = VS_DK_TRACK + 8, VS_NDKF
 #define VS_SHAPES 8                 /* the DRONE's stacks */
 
 #define VS_VCOS 6                   /* BASS's waves */
-#define VS_TABLES 10                /* LEAD's wavetables, VS_WAVES waves in each */
+#define VS_TABLES 12                /* LEAD's wavetables, VS_WAVES waves in each */
 #define VS_WAVES 8
 #define VS_PATHS 5                  /* how its steps travel through one */
 #define VS_FTYPES 5                 /* and its filter's types */
@@ -218,6 +218,7 @@ const char *vs_param_name(unsigned p);
 /* A track's sound: read it (its name is left alone), use it, or a built-in one */
 void vs_sound_get(unsigned track, struct vs_sound *s);
 void vs_sound_set(unsigned track, const struct vs_sound *s);
+void vs_table_upgrade(uint8_t *param);              /* LEAD's, saved when there were ten tables: the same one */
 int vs_sound_builtin(unsigned track, unsigned i, struct vs_sound *s);   /* 0: there is none at i */
 /* The nine sound pages: page p holds parameters p * 4 .. p * 4 + 3. */
 const char *vs_sound_page(unsigned track, unsigned page);

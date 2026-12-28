@@ -106,12 +106,14 @@ or NARROW. OSC 1 sets the root (TUNE), adds NOISE and has GLIDE. OSC 2 and OSC 3
 thicken it, and LEVEL. All of it goes through a four-pole low-pass that rounds off when pushed and whistles in tune with RES
 at the top.
 
-### LEAD: ten wavetables
+### LEAD: twelve wavetables
 
 <img src="screens/table.png" width="240" alt="LEAD's TABLE page"> <img src="screens/scan.png" width="240" alt="LEAD's SCAN page"> <img src="screens/table_step.png" width="240" alt="A step held on the TABLE page, with its own place">
 
 A table is eight waves in a row, and the sound moves smoothly between them. On **TABLE**, K1 picks one of SAW, SQUARE, PULSE,
-SYNC, FOLD, FM, VOWEL, ORGAN, BELL and GLITCH, and K3 (POSITION) is where in it the sound starts.
+SYNC, FOLD, FM, VOWEL, ORGAN, BELL, GLITCH, GULLET and HOWL, and K3 (POSITION) is where in it the sound starts. GULLET is a low
+throat, open and shut, with gravel an octave under it. HOWL starts as nearly a pure tone and climbs as POSITION goes up, so give
+it TRAVEL.
 
 The picture shows both halves of it. On the left are the table's eight waves, first at the bottom; the heavy line is what
 you hear now. On the right are the 16 steps, each drawn at the height of the wave it plays.

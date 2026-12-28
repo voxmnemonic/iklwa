@@ -29,7 +29,7 @@
 /* Not CUdGEL's: neither firmware loads the other's saves by mistake. */
 #define VS_MAGIC        0x31444e55u   /* "UND1": working copy (A/B) */
 #define VS_PMAGIC       0x50444e55u   /* "UNDP": project slot */
-#define VS_VERSION      3u            /* 1: BASS and LEAD had other voices, and there were no bends; 2: one sound for every pattern */
+#define VS_VERSION      4u            /* 1: BASS and LEAD had other voices, and there were no bends; 2: one sound for every pattern; 3: ten tables */
 /* Layout: working copy A/B, then VS_SLOTS project slots. */
 #define VS_PROJ_BASE    (VS_FLASH_BASE + 2u * VS_SLOT_BYTES)
 _Static_assert(GROOVE_SAMPLE_OFFSET + (2u + VS_SLOTS) * 3u * 4096u <= GROOVE_LIBRARY_OFFSET,
@@ -38,7 +38,7 @@ _Static_assert(GROOVE_SAMPLE_OFFSET + (2u + VS_SLOTS) * 3u * 4096u <= GROOVE_LIB
 /* Then the tracks' own sounds, VS_SLOTS each: a sector apiece, so a power cut
  * while saving one cannot touch another. */
 #define VS_SND_MAGIC    0x53444e55u   /* "UNDS" */
-#define VS_SND_VERSION  1u            /* struct vs_sound */
+#define VS_SND_VERSION  2u            /* struct vs_sound; 1: ten tables */
 #define VS_SND_BASE     (VS_PROJ_BASE + VS_SLOTS * VS_SLOT_BYTES)
 _Static_assert(GROOVE_SAMPLE_OFFSET + ((2u + VS_SLOTS) * 3u + VS_TRACKS * VS_SLOTS) * 4096u <= GROOVE_LIBRARY_OFFSET,
                "sounds overlap the stock voice library");
@@ -52,7 +52,7 @@ static uint32_t save_sequence;
 /* How much of a save this version and size hold, or 0 for none we know */
 static size_t save_bytes(const struct vs_header *h)
 {
-    const size_t n = h->version == VS_VERSION ? sizeof(struct vs_state) : h->version == 2u ? offsetof(struct vs_state, kit)
+    const size_t n = h->version - 3u < 2u ? sizeof(struct vs_state) : h->version == 2u ? offsetof(struct vs_state, kit)
                    : h->version == 1u ? offsetof(struct vs_state, bend) : 0;
     return h->size == n ? n : 0;
 }
@@ -174,9 +174,12 @@ static int sound_store(unsigned n, struct vs_sound *s, int act)
     const uint32_t at = VS_SND_BASE + n * FM1_FLASH_SECTOR_BYTES;
     struct vs_header h;
     if (n >= VS_TRACKS * VS_SLOTS || fm1_flash_size() < VS_SND_BASE + VS_TRACKS * VS_SLOTS * FM1_FLASH_SECTOR_BYTES) return -1;
-    if (act == VS_SND_READ)
-        return fm1_flash_read(at, &h, sizeof h) == FM1_FLASH_OK && h.magic == VS_SND_MAGIC && h.version == VS_SND_VERSION && h.size == sizeof *s
-            && fm1_flash_read(at + sizeof h, s, sizeof *s) == FM1_FLASH_OK && vs_crc32(s, sizeof *s) == h.crc ? 0 : -1;
+    if (act == VS_SND_READ) {
+        if (fm1_flash_read(at, &h, sizeof h) != FM1_FLASH_OK || h.magic != VS_SND_MAGIC || h.version - 1u > 1u || h.size != sizeof *s
+            || fm1_flash_read(at + sizeof h, s, sizeof *s) != FM1_FLASH_OK || vs_crc32(s, sizeof *s) != h.crc) return -1;
+        if (h.version == 1u && n / VS_SLOTS == VS_LEAD_T) vs_table_upgrade(s->param);
+        return 0;
+    }
     vs_flash_busy(1);
     int r = fm1_flash_erase(at);
     if (r == FM1_FLASH_OK && act == VS_SND_WRITE) {

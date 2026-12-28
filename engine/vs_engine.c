@@ -541,9 +541,13 @@ static const uint32_t syn_g[34] VS_AUDIO_DATA = {
  * Every wave is made of sines that start together, so each is odd and neighbours
  * melt into each other without cancelling. A recipe gives the 64 harmonics of
  * wave u of 8, or half a turn drawn in time and then taken apart into them. */
-enum { WT_SAW, WT_SQUARE, WT_PULSE, WT_SYNC, WT_FOLD, WT_FM, WT_VOWEL, WT_ORGAN, WT_BELL, WT_GLITCH };
-static const char *const table_text[VS_TABLES] = { "SAW", "SQUARE", "PULSE", "SYNC", "FOLD", "FM", "VOWEL", "ORGAN", "BELL", "GLITCH" };
-static const uint8_t vowel[VS_WAVES] = { 0x25, 0x35, 0x46, 0x47, 0x49, 0x3b, 0x2d, 0x2f };   /* U O A E I: two peaks, as harmonics */
+enum { WT_SAW, WT_SQUARE, WT_PULSE, WT_SYNC, WT_FOLD, WT_FM, WT_VOWEL, WT_ORGAN, WT_BELL, WT_GLITCH, WT_GULLET, WT_HOWL };
+static const char *const table_text[VS_TABLES] = { "SAW", "SQUARE", "PULSE", "SYNC", "FOLD", "FM", "VOWEL", "ORGAN", "BELL", "GLITCH", "GULLET", "HOWL" };
+static const uint8_t vowel[3][VS_WAVES] = {              /* two peaks, as harmonics */
+    { 0x25, 0x35, 0x46, 0x47, 0x49, 0x3b, 0x2d, 0x2f },  /* VOWEL: U O A E I */
+    { 0x24, 0x26, 0x46, 0x48, 0x28, 0x2a, 0x4a, 0x68 },  /* GULLET: the even ones, with gravel an octave below them */
+    { 0x11, 0x12, 0x22, 0x23, 0x34, 0x35, 0x46, 0x58 },  /* HOWL: nearly one tone, climbing, then it splits */
+};
 static const uint8_t drawbar[9] = { 1, 2, 3, 4, 6, 8, 10, 12, 16 };
 VS_CTRL static int32_t wt_sum(const int32_t *a, int nh, int i, int sh)   /* point i of 128 >> sh in half a turn */
 {
@@ -561,7 +565,11 @@ VS_CTRL static __attribute__((noinline)) void wt_build(unsigned b, int type)
             int32_t v = 0; const int one = 4096 / h;
             if (type <= WT_SQUARE) v = type == WT_SQUARE && !(h & 1) ? 0 : (one << 2 * u) / ((1 << 2 * u) + h * h);   /* a sine opens up */
             else if (type == WT_PULSE) v = iabs(lut_sin((uint32_t)h * (uint32_t)(VS_WAVES - u) << 27) >> 12) / h;     /* thinner and thinner */
-            else if (type == WT_VOWEL) { int p = h - (vowel[u] >> 4), q = h - (vowel[u] & 15); v = 4096 / (1 + 2 * p * p) + 3000 / (1 + 2 * q * q) + 600 / h; }
+            else if (type == WT_VOWEL || type > WT_GLITCH) {
+                const int k = vowel[type == WT_VOWEL ? 0 : type - WT_GLITCH][u], p = h - (k >> 4), q = h - (k & 15);
+                v = 4096 / (1 + 2 * p * p) + 3000 / (1 + 2 * q * q) + 600 / h;
+                if (type == WT_GULLET && h & 1) v >>= 2;
+            }
             else if (type == WT_ORGAN) { for (int k = 0; k < u + 2; ++k) if (drawbar[k] == h) v = 4096 - k * 300; }
             else if (type == WT_BELL) v = h == 1 ? 4096 : h == 3 + u ? 3000 : h == 7 + 2 * u ? 2200 : h == 12 + 5 * u ? 1500 : 0;
             else if (type == WT_GLITCH) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; v = h == 1 ? 3000 : (rng & 0x3000u) ? 0 : (int)(rng >> 20) * 3 / (h + 2); }
@@ -874,23 +882,23 @@ static const struct builtin builtins[VS_TRACKS][VS_BUILTIN - 1] = {
     },
     { /* LEAD */
       { "ANVIL       ",   /* EBM: a struck plate where the snare would be */
-        { 122, 45, 60, 0,   90, 84, 110, 40,   70, 71, 82, 100,   100, 30, 84, 13,   0, 62, 20, 50,
+        { 101, 45, 60, 0,   90, 84, 110, 40,   70, 71, 82, 100,   100, 30, 84, 13,   0, 62, 20, 50,
           0, 84, 30, 56,   84, 117, 60, 64,   0, 62, 20, 50,   100, 64, 110, 30 },
         { 0, 3, 64, 0 } },
       { "FROST BELL  ",
-        { 109, 72, 20, 0,   115, 78, 74, 70,   64, 95, 66, 50,   100, 10, 64, 13,   0, 60, 60, 60,
+        { 90, 72, 20, 0,   115, 78, 74, 70,   64, 95, 66, 50,   100, 10, 64, 13,   0, 60, 60, 60,
           0, 118, 70, 108,   0, 10, 0, 64,   50, 112, 50, 60,   124, 64, 127, 40 },
         { 0, 3, 64, 0 } },
       { "CHOIR       ",
-        { 83, 72, 30, 50,   38, 84, 64, 64,   70, 64, 76, 110,   90, 20, 64, 13,   0, 60, 127, 60,
+        { 69, 72, 30, 50,   38, 84, 64, 64,   70, 64, 76, 110,   90, 20, 64, 13,   0, 60, 127, 60,
           30, 90, 118, 84,   8, 10, 20, 64,   100, 100, 60, 40,   122, 64, 127, 40 },
         { VS_SUB + 1, 6, 84, 0 } },
       { "THROAT      ",   /* a low voice, vowels and gravel */
-        { 83, 36, 44, 40,   38, 64, 90, 84,   60, 64, 76, 110,   84, 40, 74, 0,   0, 80, 100, 50,
+        { 69, 36, 44, 40,   38, 64, 90, 84,   60, 64, 76, 110,   84, 40, 74, 0,   0, 80, 100, 50,
           2, 100, 124, 50,   66, 10, 40, 64,   10, 30, 80, 60,   84, 64, 127, 14 },
         { VS_SUB + 1, 3, 96, 1 } },
       { "RAZOR       ",
-        { 32, 72, 40, 40,   13, 90, 90, 60,   64, 81, 66, 90,   80, 56, 90, 13,   0, 70, 60, 50,
+        { 26, 72, 40, 40,   13, 90, 90, 60,   64, 81, 66, 90,   80, 56, 90, 13,   0, 70, 60, 50,
           0, 84, 104, 54,   70, 96, 50, 64,   20, 50, 60, 70,   84, 64, 116, 40 },
         { 0, 3, 64, 0 } },
     },
@@ -2355,9 +2363,15 @@ VS_CTRL int vs_vco_point(unsigned w, unsigned i)
 /* Version 1: page 6 was GRIT, FOLD or MOTION and is page 3 now, and BASS and
  * LEAD had other voices: those start from the new sounds, all else is kept. */
 VS_CTRL static unsigned v1_param(unsigned p) { return p < 8 || p > 23 ? p : p < 20 ? p + 4 : p - 12; }
+VS_CTRL void vs_table_upgrade(uint8_t *p) { p[VS_WAVE] = (uint8_t)((p[VS_WAVE] * 10 >> 7) * 11 + 3); }
 VS_CTRL void vs_state_upgrade(struct vs_state *s, unsigned version)
 {
-    if (version > 1u) { kit_all(s); return; }               /* one sound: every pattern gets it */
+    if (version > 1u) {
+        vs_table_upgrade(s->param[VS_LEAD_T]);
+        if (version == 2u) kit_all(s);                      /* one sound: every pattern gets it */
+        else for (unsigned q = 0; q < VS_PATTERNS; ++q) vs_table_upgrade(s->kit[q].param[VS_LEAD_T]);
+        return;
+    }
     bend_defaults(s);
     for (unsigned t = 0; t < VS_TRACKS; ++t) {
         uint8_t was[VS_NPARAM];
