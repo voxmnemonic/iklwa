@@ -1,0 +1,24 @@
+#!/bin/busybox sh
+# The whole system: it runs from memory, and the card is only read (see README.md).
+/bin/busybox mkdir -p /proc /sys /dev /run /card /sbin /usr/bin /usr/sbin
+/bin/busybox --install -s
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
+exec >/run/log 2>&1
+echo 0 > /proc/sys/kernel/printk
+uname -a; tr -d '\0' < /proc/device-tree/model; echo
+modprobe -a i2c-brcmstb snd-soc-hdmi-codec vc4 snd-usb-audio
+# everything else this Pi has that a driver on the card fits: its fan, its power button
+find /sys/devices -name modalias -exec cat {} + | sort -u | xargs modprobe -a -b -q
+i=0
+while [ $i -lt 100 ]; do
+  for d in /dev/mmcblk[0-9]p1 /dev/sd[a-z]1 /dev/nvme0n1p1; do
+    [ -b $d ] && mount -t vfat -o ro $d /card 2>/dev/null || continue
+    if [ -f /card/mirror-settings.txt ]; then cp /card/mirror-settings.txt /run/settings.txt; echo $d > /run/card; i=100; fi
+    umount /card
+    [ $i = 100 ] && break
+  done
+  i=$((i+1)); [ $i -lt 100 ] && usleep 100000
+done
+echo "card: $(cat /run/card)"
+/bin/save-log &
+while :; do /bin/mirror /run/settings.txt; echo "the mirror stopped ($?), starting it again"; sleep 1; done

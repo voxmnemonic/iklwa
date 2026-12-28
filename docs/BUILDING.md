@@ -9,6 +9,7 @@ firmware/   screen.c         FM-1 glue: flash storage, LCD, LEDs; vs_midi.h is M
 host/                        tests that run on a PC
 web/                         the browser build; two-box/ plays it with CUdGEL
                              bluetooth-test.html: a computer plays CUdGEL's part over Bluetooth MIDI, and times the answers
+pi-mirror/                   the Raspberry Pi 5 card that shows the FM-1s' screens on a TV
 fmhub.json                   the card on the firmware hub
 tools/      assemble_firmware.sh, run_tests.sh, doc_screens.sh, and the checks they and CI run
 ```

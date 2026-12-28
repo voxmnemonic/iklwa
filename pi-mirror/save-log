@@ -1,0 +1,11 @@
+#!/bin/sh
+# Once per start, after 25 seconds: what happened, into mirror-log.txt. The file is already on the card at its full
+# size and is written in place, so pulling the plug can't damage anything else.
+sleep 25
+d=$(cat /run/card) || exit
+{ cat /run/log; echo; echo "--- USB"; for p in /sys/bus/usb/devices/*/product; do echo "$p $(cat $p)"; done
+  echo "--- HDMI"; for c in /sys/class/drm/card*-*; do echo "$c $(cat $c/status) $(cat $c/modes | tr '\n' ' ')"; done
+  echo "--- kernel"; dmesg | tail -n 330; } | head -c 65536 > /run/full
+truncate -s 65536 /run/full
+tr '\0' '\n' < /run/full > /run/padded
+mount -t vfat $d /card && { [ "$(stat -c %s /card/mirror-log.txt)" = 65536 ] && dd if=/run/padded of=/card/mirror-log.txt conv=notrunc bs=65536 2>/dev/null; sync; umount /card; }

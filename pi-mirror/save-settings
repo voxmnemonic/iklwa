@@ -1,0 +1,5 @@
+#!/bin/sh
+# /run/settings.new to the card (the S key)
+mount -t vfat "$(cat /run/card)" /card || exit 1
+cp /run/settings.new /card/mirror-settings.new && sync && mv /card/mirror-settings.new /card/mirror-settings.txt; r=$?
+sync; umount /card; exit $r

@@ -1,0 +1,1 @@
+console=ttyAMA10,115200 quiet loglevel=3 vt.global_cursor_default=0 logo.nologo consoleblank=0 video=HDMI-A-1:D panic=10

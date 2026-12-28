@@ -1,0 +1,35 @@
+# The stage mirror
+
+An SD card for a Raspberry Pi 5 that puts the FM-1s' screens on a TV. It shows one FM-1 at a time and changes over at random moments.
+Both need a build with the mirror in it (branch `claude/project-thread-quysry` here and in CUdGEL).
+
+## Use it
+
+1. Write `FM1-stage-mirror.img.xz` to an SD card with Raspberry Pi Imager: *Choose OS > Use custom*. Say no to customising.
+2. Connect the converter to the HDMI port **next to the Pi's USB-C socket** and the FM-1s to the Pi's USB ports. Power on last.
+
+There is no shutting down: just pull the plug. The system runs from memory. The card is written only when S is pressed, and
+once per start for `mirror-log.txt`, in place.
+
+The settings are in `mirror-settings.txt` on the card, which opens on any computer. A USB keyboard changes them live:
+
+| Key | |
+|---|---|
+| Space, Enter, Page Up/Down (so a page turner too) | Change over now |
+| 1, 2, 0 | Hold CUdGEL, hold IKLwA, back to random |
+| C | Color: red, bright, white |
+| - and +, arrows | Size and position |
+| T | A frame, to fit the picture to the TV |
+| A | 4:3 or 16:9 TV |
+| S | Save all of this to the card |
+
+If the TV stays black, set `output = 720p`, then `1080p`. `mirror-log.txt` says what the Pi found.
+
+## How it works
+
+`build.sh` puts Raspberry Pi's kernel and drivers (pinned), busybox and one program, `mirror.c`, on a FAT card. `init` starts it.
+`mirror.c` reads the FM-1s as USB MIDI devices, asks each for its screen every second, and draws straight to HDMI.
+`test/usb_fm1.py` is a pretend FM-1 for QEMU's `usb-redir` device, for trying this without a Pi.
+
+The kernel is GPL-2.0, from [raspberrypi/linux](https://github.com/raspberrypi/linux); the commit is in `extra/git_hash` of the
+pinned [raspberrypi/firmware](https://github.com/raspberrypi/firmware) commit. busybox is GPL-2.0, from Ubuntu's source package.

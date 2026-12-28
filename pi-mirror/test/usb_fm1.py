@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""A pretend FM-1 for QEMU: a class-compliant USB MIDI device over the usbredir protocol.
+   usb_fm1.py PORT KIND command...   KIND is C or I. The command takes the MIDI bytes sent to the FM-1 on
+   stdin and writes what it sends back on stdout, a length byte before each message."""
+import os, select, socket, struct, subprocess, sys
+port, kind, cmd = int(sys.argv[1]), sys.argv[2].encode(), sys.argv[3:]
+L = lambda *b: bytes([len(b) + 1, *b])
+EP = lambda a: L(5, a, 2, 64, 0, 0, 0, 0) + L(0x25, 1, 1, 1 if a < 128 else 3)
+ms = L(0x24, 1, 0, 1, 7 + 6 + 6 + 9 + 9, 0) + L(0x24, 2, 1, 1, 0) + L(0x24, 2, 2, 2, 0) + L(0x24, 3, 1, 3, 1, 2, 1, 0) + L(0x24, 3, 2, 4, 1, 1, 1, 0)
+body = (L(4, 0, 0, 0, 1, 1, 0, 0) + L(0x24, 1, 0, 1, 9, 0, 1, 1) + L(4, 1, 0, 2, 1, 3, 0, 0) + ms + EP(1) + EP(0x81))
+CONF = L(2, *struct.pack('<H', 9 + len(body)), 2, 1, 0, 0x80, 50) + body
+DEV = L(1, 0, 2, 0, 0, 0, 64, 0x34, 0x12, 0x01, 0xf1, 0, 1, 1, 2, 0, 1)
+STR = {0: b'\x09\x04', 1: 'M-VAVE'.encode('utf-16le'), 2: 'FM1 Community'.encode('utf-16le')}
+
+sk = socket.create_connection(("127.0.0.1", port))
+sk.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+def send(t, i, data): sk.sendall(struct.pack('<IIQ' if t else '<III', t, len(data), i) + data)     # the hello has short ids
+send(0, 0, b'pretend FM-1'.ljust(64, b'\0') + struct.pack('<I', 1 << 1 | 1 << 4 | 1 << 5 | 1 << 6))
+idx = lambda a: (a & 0x80) >> 3 | a & 15
+types = [255] * 32; types[0] = types[16] = 0; types[idx(1)] = types[idx(0x81)] = 2
+ifn = [0] * 32; ifn[1] = ifn[17] = 1; mps = [0] * 32; mps[0] = mps[16] = mps[1] = mps[17] = 64
+send(4, 0, struct.pack('<I', 2) + bytes([0, 1] + [0] * 30) + bytes([1, 1] + [0] * 30) + bytes([1, 3] + [0] * 30) + bytes(32))
+send(5, 0, bytes(types) + bytes(32) + bytes(ifn) + struct.pack('<32H', *mps))
+send(1, 0, struct.pack('<BBBBHHH', 1, 0, 0, 0, 0x1234, 0xf101, 0x100))
+fm1 = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+fo = fm1.stdout.fileno(); os.set_blocking(fo, False)
+rx, raw, out, wait, hs = b'', b'', bytearray(), [], 12
+def pack(m):                              # MIDI bytes to 4-byte USB events
+    r = b''
+    while len(m) > 3: r += b'\x04' + m[:3]; m = m[3:]
+    return r + bytes([4 + len(m)]) + m.ljust(3, b'\0')
+def pump():
+    while wait and out:
+        i, n = wait.pop(0); d = bytes(out[:min(n, 64)]); del out[:len(d)]
+        send(101, i, struct.pack('<BBHIH', 0x81, 0, len(d), 0, 0) + d)
+while True:
+    rd = [sk] + ([fo] if len(out) < 4096 else [])
+    for f in select.select(rd, [], [])[0]:
+        if f is sk:
+            d = sk.recv(65536)
+            if not d: fm1.kill(); sys.exit()
+            rx += d
+            while len(rx) >= hs:
+                t, n, i = struct.unpack('<III' if hs == 12 else '<IIQ', rx[:hs])
+                if len(rx) < hs + n: break
+                p, rx, hs = rx[hs:hs + n], rx[hs + n:], 16
+                if t == 6: send(8, i, bytes([0, p[0]]))
+                elif t == 7: send(8, i, bytes([0, 1]))
+                elif t == 9: send(11, i, bytes([0, p[0], p[1]]))
+                elif t == 10: send(11, i, bytes([0, p[0], 0]))
+                elif t == 21:
+                    for w in [w for w in wait if w[0] == i]: wait.remove(w); send(101, i, struct.pack('<BBHIH', 0x81, 1, 0, 0, 0))
+                elif t == 100:
+                    ep, req, rt, _, val, ix, ln = struct.unpack('<BBBBHHH', p[:10]); r = None
+                    if rt == 0x80 and req == 6:
+                        r = {1: DEV, 2: CONF}.get(val >> 8)
+                        if val >> 8 == 3 and val & 255 in STR: s = STR[val & 255]; r = bytes([len(s) + 2, 3]) + s
+                    elif rt & 0x80 and req == 0: r = b'\0\0'
+                    elif not rt & 0x80: r = b''
+                    st = 0 if r is not None else 3; r = (r or b'')[:ln]
+                    send(100, i, struct.pack('<BBBBHHH', ep, req, rt, st, val, ix, len(r) if rt & 128 else ln) + (r if rt & 128 else b''))
+                elif t == 101:
+                    ep, _, ln, _, _ = struct.unpack('<BBHIH', p[:10])
+                    if ep & 0x80: wait.append((i, ln))
+                    else:
+                        for k in range(10, 10 + ln, 4):
+                            if p[k] & 15 == 0xb: fm1.stdin.write(p[k + 1:k + 4]); fm1.stdin.flush()
+                        send(101, i, struct.pack('<BBHIH', ep, 0, ln, 0, 0))
+            pump()
+        else:
+            d = os.read(fo, 4096)
+            if not d: sys.exit('the FM-1 stopped')
+            raw += d
+            while raw and len(raw) > raw[0]:
+                m = raw[1:1 + raw[0]]; raw = raw[1 + raw[0]:]
+                if m[1:4] == b'\x7dVM': m = m[:4] + kind + m[5:]
+                out.extend(pack(m))
+            pump()

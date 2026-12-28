@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Stage mirror:** an SD card image for a Raspberry Pi 5 that shows the FM-1s' screens on a TV, one at a time (`pi-mirror/`). It needs
+  a build with the mirror in it. This firmware is unchanged.
+
 ## v1.2.0
 
 - **The stock projects are at the top of FILES,** as S1 to S5, above your 16 slots. They are always there: a save can no longer
