@@ -2,7 +2,7 @@
 """A pretend FM-1 for QEMU: a class-compliant USB MIDI device over the usbredir protocol.
    usb_fm1.py PORT KIND command...   KIND is C or I. The command takes the MIDI bytes sent to the FM-1 on
    stdin and writes what it sends back on stdout, a length byte before each message."""
-import os, select, socket, struct, subprocess, sys
+import os, select, socket, struct, subprocess, sys, time
 port, kind, cmd = int(sys.argv[1]), sys.argv[2].encode(), sys.argv[3:]
 L = lambda *b: bytes([len(b) + 1, *b])
 EP = lambda a: L(5, a, 2, 64, 0, 0, 0, 0) + L(0x25, 1, 1, 1 if a < 128 else 3)
@@ -33,9 +33,19 @@ def pump():
     while wait and out:
         i, n = wait.pop(0); d = bytes(out[:min(n, 64)]); del out[:len(d)]
         send(101, i, struct.pack('<BBHIH', 0x81, 0, len(d), 0, 0) + d)
+        if os.environ.get('CLOCK') and b'\x0f\xf8' in d: print('%.4f f8 sent' % time.monotonic(), d.count(b'\x0f\xf8'), flush=True)
+CLOCK, linked, beat, n_clk = os.environ.get('CLOCK'), 0, 0, 0
 while True:
     rd = [sk] + ([fo] if len(out) < 4096 else [])
-    for f in select.select(rd, [], [])[0]:
+    # with CLOCK=fake: CUdGEL's side of the link, a clock every 17 ms and a kick a beat. With CLOCK set, IKLwA's side prints what came, and when
+    if CLOCK == 'fake' and kind == b'C' and time.monotonic() < linked:
+        if beat < time.monotonic() - 1: beat = time.monotonic(); n_clk = 0; out.extend(b'\x0f\xfa\0\0')
+        while beat <= time.monotonic():
+            out.extend(b'\x0f\xf8\0\0')
+            if n_clk % 24 == 0: out.extend(b'\x09\x99\x24\x64')
+            n_clk += 1; beat += .017
+        pump()
+    for f in select.select(rd, [], [], .002 if CLOCK else None)[0]:
         if f is sk:
             d = sk.recv(65536)
             if not d: fm1.kill(); sys.exit()
@@ -64,6 +74,8 @@ while True:
                     if ep & 0x80: wait.append((i, ln))
                     else:
                         for k in range(10, 10 + ln, 4):
+                            if CLOCK and p[k + 1:k + 3] == b'\xb9\x6e': linked = time.monotonic() + 3 if p[k + 3] else 0; print('link', p[k + 3], flush=True)
+                            elif CLOCK and p[k + 1:k + 3] != b'\xb9\x6d': print('%.4f' % time.monotonic(), p[k + 1:k + 4].hex(), flush=True)
                             if p[k] & 15 == 0xb: fm1.stdin.write(p[k + 1:k + 4]); fm1.stdin.flush()
                         send(101, i, struct.pack('<BBHIH', ep, 0, ln, 0, 0))
             pump()

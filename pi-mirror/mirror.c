@@ -5,13 +5,17 @@
  *
  * Each FM-1 is a USB MIDI device running a build with CUdGEL's
  * firmware/fm1_mirror.h, which describes the messages. All of them are asked
- * for their screens all the time, so changing over is immediate. */
+ * for their screens all the time, so changing over is immediate. With CUdGEL
+ * and IKLwA both there, CUdGEL's clock and messages go on to IKLwA. That has
+ * a thread to itself, so no drawing ever makes a clock wait. */
 #define _GNU_SOURCE
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
+#include <sched.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -20,6 +24,7 @@
 #include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/eventfd.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/random.h>
@@ -30,9 +35,11 @@
 #include <drm/drm_mode.h>
 #include "../ui/vs_gfx.h"
 
+
 #define N 240                                     /* the FM-1's screen */
 #define BAND (N * 8)
 #define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
+#include "picture.h"
 
 static int64_t now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000ll + t.tv_nsec / 1000000; }
 static void say(const char *f, ...)
@@ -47,18 +54,22 @@ static const char *const COLOR[] = { "red", "bright", "white" };
 static const char *const TV[] = { "4:3", "16:9" };
 static const char *const OUTPUT[] = { "auto", "480p", "720p", "1080p" };
 static const char *const SHOW[] = { "both", "cudgel", "iklwa" };
+static const char *const MOOD[] = { "off", "low", "high" };
 static const char *const ONOFF[] = { "off", "on" };
-static struct { int color, size, right, down, tv, output, smin, smax, show, messages; } set = { 0, 88, 0, 0, 0, 0, 10, 40, 0, 1 };
+static struct { int color, size, right, down, tv, output, smin, smax, show, messages, glitch, mood, midi; } set = { 0, 88, 0, 0, 0, 0, 10, 40, 0, 1, 1, 2, 1 };
 static const struct { const char *name; int *v; const char *const *word; int lo, hi; const char *help; } SETTING[] = {
     { "switch_min", &set.smin, 0, 1, 3600, "Seconds each FM-1 stays on the TV: a random time between these two" },
     { "switch_max", &set.smax, 0, 1, 3600, 0 },
     { "show", &set.show, SHOW, 0, 2, "both, or only one of them: cudgel or iklwa" },
     { "color", &set.color, COLOR, 0, 2, "red (as on the FM-1), bright (a lighter red) or white. Old TVs blur red the most" },
+    { "mood", &set.mood, MOOD, 0, 2, "off, low or high: embers, smoke, afterglow and dark corners over the picture" },
+    { "glitch", &set.glitch, ONOFF, 0, 1, "on or off: the picture breaks up when it changes over, and twitches now and then" },
     { "size", &set.size, 0, 50, 130, "Size of the picture, in percent of the TV's height. Old TVs hide the edges" },
     { "move_right", &set.right, 0, -50, 50, "Move the picture. Minus numbers go left and up" },
     { "move_down", &set.down, 0, -50, 50, 0 },
     { "tv", &set.tv, TV, 0, 1, "4:3 for an old TV, 16:9 for a wide one. If the picture looks squeezed or stretched, try the other" },
     { "output", &set.output, OUTPUT, 0, 3, "What goes out of HDMI: auto, 480p, 720p or 1080p. If the TV stays black, try 720p" },
+    { "midi_link", &set.midi, ONOFF, 0, 1, "on or off: CUdGEL's clock, patterns and hits go to IKLwA through the Pi" },
     { "messages", &set.messages, ONOFF, 0, 1, "on or off: the words on the TV while no FM-1 is there" },
 };
 static void settings_read(const char *path)
@@ -94,14 +105,18 @@ static void settings_write(FILE *f)
 
 /* ---- the boxes ---- */
 struct box {
-    int used, fd, card, dev, kind, pictures, len, bad;     /* kind: 'C' or 'I', 0 until the first message */
+    int used, fd, card, dev, kind, pictures, len, bad, sn;     /* kind: 'C' or 'I', 0 until the first message */
     int64_t since, asked;
-    uint8_t m[160], px[N * N];
+    uint8_t m[160], s[3], px[N * N];
 };
 static struct box boxes[8];
-static int dirty = 1, frame;
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;     /* the boxes; `shown`, `dirty` */
+static int wake_fd = -1;                          /* there is something new to draw */
+static int dirty = 1, frame, glitch_now;
 static struct box *shown;                         /* the one on the TV */
 static int64_t change_at;                         /* when to change over */
+
+static struct { struct box *from, *to; int on; int64_t asked; unsigned long clocks; } lk;     /* CUdGEL, IKLwA: both or neither */
 
 static void box_ask(struct box *b, uint8_t v)
 {
@@ -114,7 +129,9 @@ static void box_drop(struct box *b)
     say("box %d (%c) is gone", b->card, b->kind ? b->kind : '?');
     close(b->fd);
     if (shown == b) shown = 0;
-    b->used = 0; dirty = 1;
+    if (lk.from == b) lk.from = 0;
+    if (lk.to == b) lk.to = 0;
+    b->used = 0; dirty = 1; glitch_now = 1;
 }
 /* One whole message: F0 7D 'V' 'M' kind band lo hi token... F7 */
 static void box_take(struct box *b)
@@ -139,6 +156,38 @@ static void box_take(struct box *b)
     if (!b->pictures++) dirty = 1;
     if (b == shown) dirty = 1;
 }
+/* ---- CUdGEL to IKLwA ---- */
+static void link_pass(struct box *b, const uint8_t *m, size_t n)
+{
+    if (b != lk.from || !lk.to) return;
+    const uint8_t type = m[0] & 0xf0;                      /* what CUdGEL's link sends, and nothing else */
+    if (!(m[0] == 0xf8 || (m[0] >= 0xfa && m[0] <= 0xfc) || type == 0xc0 || ((m[0] == 0x99 || m[0] == 0x89) && n == 3) || (m[0] == 0xb9 && m[1] >= 102 && m[1] <= 106))) return;
+    if (write(lk.to->fd, m, n) < 0 && errno != EAGAIN) return;
+    if (m[0] == 0xf8 && !lk.clocks++) say("CUdGEL's clock is going to IKLwA");
+}
+static void link_ask(void)                        /* CC 110 on channel 10: 1 send me your link, 0 stop */
+{
+    struct box *c = 0, *k = 0;
+    for (int i = COUNT(boxes); i--;) if (boxes[i].used) { if (boxes[i].kind == 'C') c = &boxes[i]; if (boxes[i].kind == 'I') k = &boxes[i]; }
+    if (!set.midi || !c || !k) {
+        if (!lk.on) return;
+        if (lk.from && lk.from->used) (void)!write(lk.from->fd, "\xb9\x6e\x00", 3);
+        if (lk.to && lk.to->used) (void)!write(lk.to->fd, "\xfc", 1);       /* CUdGEL is gone: don't play on alone */
+        say("the link is off");
+        memset(&lk, 0, sizeof lk);
+        return;
+    }
+    if (lk.from != c || lk.to != k) { say("linking CUdGEL (box %d) to IKLwA (box %d)", c->card, k->card); lk.on = 1; lk.from = c; lk.to = k; lk.asked = 0; lk.clocks = 0; }
+    if (now_ms() - lk.asked >= 1000) { lk.asked = now_ms(); (void)!write(c->fd, "\xb9\x6e\x01", 3); }
+}
+/* A short message, byte by byte */
+static void box_short(struct box *b, uint8_t c)
+{
+    if (c & 0x80) { b->s[0] = c; b->sn = c < 0xf0 ? 1 : 0; return; }
+    if (!b->sn) return;
+    b->s[b->sn++] = c;
+    if (b->sn == ((b->s[0] & 0xe0) == 0xc0 ? 2 : 3)) { link_pass(b, b->s, (size_t)b->sn); b->sn = 1; }
+}
 static void box_read(struct box *b)
 {
     uint8_t buf[4096];
@@ -148,9 +197,9 @@ static void box_read(struct box *b)
         if (n <= 0) { box_drop(b); return; }
         for (ssize_t i = 0; i < n; ++i) {
             const uint8_t c = buf[i];
-            if (c >= 0xf8) continue;                                      /* clock and the like, anywhere */
-            if (c == 0xf0) { if (b->len) b->bad = 1; b->m[0] = c; b->len = 1; }
-            else if (!b->len) continue;
+            if (c >= 0xf8) { link_pass(b, &c, 1); continue; }             /* clock and the like, anywhere */
+            if (c == 0xf0) { b->sn = 0; if (b->len) b->bad = 1; b->m[0] = c; b->len = 1; }
+            else if (!b->len) box_short(b, c);
             else if (c == 0xf7) { b->m[b->len++] = c; box_take(b); b->len = 0; }
             else if (c & 0x80 || b->len >= COUNT(b->m) - 1) { b->bad = 1; b->len = 0; }
             else b->m[b->len++] = c;
@@ -203,32 +252,18 @@ static void change(int asked_for)                 /* the next box, if there is o
     for (int i = 1; i <= COUNT(boxes) && !next; ++i) if (wanted(&boxes[(from + i) % COUNT(boxes)])) next = &boxes[(from + i) % COUNT(boxes)];
     if (next && next != shown) {
         if (shown) { shown->asked = 0; shown->bad = 1; }     /* out of sight: a fresh whole screen, in case a byte was lost */
-        shown = next; dirty = 1;
+        shown = next; dirty = 1; glitch_now = 1;
         say("showing %s (box %d)", next->kind == 'C' ? "CUdGEL" : next->kind == 'I' ? "IKLwA" : "?", next->card);
     } else if (!next && shown) { shown = 0; dirty = 1; }
     change_later();
 }
 
-/* ---- the picture ---- */
-static const uint32_t PAL[3][8] = {
-    { 0, 0xd60006, 0xffb096, 0xffffff, 0x286eff, 0xd60006, 0xd60006, 0xd60006 },
-    { 0, 0xff3c28, 0xffbea5, 0xffffff, 0x5a96ff, 0xff3c28, 0xff3c28, 0xff3c28 },
-    { 0, 0xfff0e4, 0xfff0e4, 0xffffff, 0x96beff, 0xfff0e4, 0xfff0e4, 0xfff0e4 },
-};
-static uint32_t mix(uint32_t a, uint32_t b, uint32_t w)     /* w of 256 parts are b */
-{
-    return (((a & 0xff00ff) * (256 - w) + (b & 0xff00ff) * w) >> 8 & 0xff00ff) | (((a & 0xff00) * (256 - w) + (b & 0xff00) * w) >> 8 & 0xff00);
-}
-/* An output pixel covers one screen pixel, or parts of two: which, and how much of the second */
-static void steps(int out, uint8_t *src, uint16_t *part)
-{
-    for (int i = 0; i < out; ++i) {
-        const int a = i * N / out, over = (i + 1) * N - (a + 1) * out;
-        src[i] = (uint8_t)a; part[i] = (uint16_t)(over > 0 && a < N - 1 ? over * 256 / N : 0);
-    }
-}
+/* ---- the words while no FM-1 is there ---- */
+/* cur is what the TV shows, message() draws the words into it */
+static uint8_t cur[N * N];
 static void message(uint8_t *px)
 {
+    if (!set.messages) { memset(px, 0, N * N); return; }
     int found = 0;
     const int64_t t = now_ms();
     for (int i = 0; i < COUNT(boxes); ++i) if (boxes[i].used && !boxes[i].pictures && t - boxes[i].since > 5000) found = 1;
@@ -238,55 +273,11 @@ static void message(uint8_t *px)
         vs_gfx_text_center(120, 122, "BUT IT SENDS", C_INK, 2);
         vs_gfx_text_center(120, 144, "NO PICTURE", C_INK, 2);
     } else {
-        vs_gfx_text_center(120, 88, "WAITING FOR", C_INK, 3);
-        vs_gfx_text_center(120, 122, "THE FM-1", C_INK, 3);
+        vs_gfx_text_bold((N - vs_gfx_text_bold_width("AWAITING", 4)) / 2, 82, "AWAITING", C_INK, 4);
+        vs_gfx_text_bold((N - vs_gfx_text_bold_width("DESCENT", 4)) / 2, 126, "DESCENT", C_INK, 4);
     }
     for (int i = 0; i < N * N; ++i) px[i] = vs_fb[i / 8] >> (i & 7) & 1;
 }
-static void picture(uint32_t *out, int w, int h, int pitch)       /* pitch in pixels */
-{
-    static uint8_t words[N * N], sx[8192], sy[8192];
-    static uint16_t px[8192], py[8192];
-    const uint8_t *from = shown ? shown->px : words;
-    memset(out, 0, (size_t)pitch * (size_t)h * 4);
-    if (!shown) { if (!set.messages) return; message(words); }
-    int ph = h * set.size / 100;
-    const int whole = (ph + N / 2) / N * N;
-    if (whole && abs(ph - whole) * 25 <= N) ph = whole;           /* nearly a whole step: exactly one, and sharp */
-    if (ph < N) ph = N;
-    const int an = set.tv ? 9 : 3, ad = set.tv ? 16 : 4;           /* the whole signal fills a TV of this shape */
-    int pw = (int)((int64_t)ph * w * an / ((int64_t)h * ad));
-    if (pw < N) pw = N;
-    if (pw > 8192) pw = 8192;
-    if (ph > 8192) ph = 8192;
-    const int x0 = (w - pw) / 2 + set.right * w / 200, y0 = (h - ph) / 2 + set.down * h / 200;
-    steps(pw, sx, px); steps(ph, sy, py);
-    static uint32_t line[2][8192]; int is[2] = { -1, -1 };
-    for (int y = 0; y < ph; ++y) {
-        const int oy = y0 + y;
-        if (oy < 0 || oy >= h) continue;
-        for (int k = 0; k <= (py[y] != 0); ++k) {
-            const int r = sy[y] + k;
-            if (is[r & 1] == r) continue;
-            is[r & 1] = r;
-            for (int x = 0; x < pw; ++x) {
-                const uint8_t *s = &from[r * N + sx[x]];
-                line[r & 1][x] = px[x] ? mix(PAL[set.color][s[0]], PAL[set.color][s[1]], px[x]) : PAL[set.color][s[0]];
-            }
-        }
-        const uint32_t *a = line[sy[y] & 1], *b = line[~sy[y] & 1];
-        uint32_t *o = out + (size_t)oy * (size_t)pitch;
-        const int lo = x0 < 0 ? -x0 : 0, hi = x0 + pw > w ? w - x0 : pw;
-        if (py[y]) for (int x = lo; x < hi; ++x) o[x0 + x] = mix(a[x], b[x], py[y]);
-        else if (hi > lo) memcpy(o + x0 + lo, a + lo, (size_t)(hi - lo) * 4);
-    }
-    if (frame) for (int y = 0; y < ph; ++y) for (int x = 0; x < pw; ++x) {
-        if (y >= 3 && y < ph - 3 && x >= 3 && x < pw - 3) { x = pw - 4; continue; }
-        const int ox = x0 + x, oy = y0 + y;
-        if (ox >= 0 && ox < w && oy >= 0 && oy < h) out[(size_t)oy * (size_t)pitch + (size_t)ox] = 0xffffff;
-    }
-}
-
 /* ---- HDMI ---- */
 /* The standard TV timings, for a converter that doesn't say what it takes */
 static const struct drm_mode_modeinfo TIMING[] = {
@@ -407,16 +398,16 @@ static void outs_events(void)
         i += e.length;
     }
 }
-static int outs_draw(void)                        /* 1: some output still has to draw */
+static struct look look;
+static int outs_draw(int64_t t)                        /* 1: some output still has to draw */
 {
     int left = 0;
-    if (dirty) { for (int i = 0; i < n_outs; ++i) outs[i].stale = 1; dirty = 0; }
     for (int i = 0; i < n_outs; ++i) {
         struct out *o = &outs[i];
         if (!o->stale) continue;
         if (o->flipping && now_ms() - o->flip_at < 500) { left = 1; continue; }
         o->back ^= 1;
-        picture(work, o->mode.hdisplay, o->mode.vdisplay, o->pitch);
+        picture(work, o->mode.hdisplay, o->mode.vdisplay, o->pitch, cur, &look, t);
         memcpy(o->map[o->back], work, (size_t)o->pitch * o->mode.vdisplay * 4);
         struct drm_mode_crtc_page_flip f = { .crtc_id = o->crtc, .fb_id = o->fb[o->back], .flags = DRM_MODE_PAGE_FLIP_EVENT, .user_data = (uint64_t)i };
         o->flipping = !xioctl(drm, DRM_IOCTL_MODE_PAGE_FLIP, &f);
@@ -471,6 +462,8 @@ static void key(int code, int held)
         case KEY_SPACE: case KEY_ENTER: case KEY_KPENTER: case KEY_PAGEUP: case KEY_PAGEDOWN: change(1); return;
         case KEY_0: set.show = 0; change_later(); return;
         case KEY_1: case KEY_2: set.show = code == KEY_1 ? 1 : 2; if (!shown || !wanted(shown)) change(0); return;
+        case KEY_M: set.mood = (set.mood + 1) % 3; break;
+        case KEY_G: set.glitch ^= 1; break;
         case KEY_C: set.color = (set.color + 1) % 3; break;
         case KEY_A: set.tv ^= 1; break;
         case KEY_T: frame ^= 1; break;
@@ -488,6 +481,37 @@ static void key(int code, int held)
     dirty = 1;
 }
 
+static void draw_soon(void) { const uint64_t one = 1; (void)!write(wake_fd, &one, sizeof one); }
+/* Everything to and from the FM-1s */
+static void *midi_thread(void *none)
+{
+    const struct sched_param sp = { .sched_priority = 20 };
+    pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+    int64_t scan = 0;
+    for (;;) {
+        struct pollfd p[COUNT(boxes)]; int who[COUNT(boxes)], n = 0;
+        pthread_mutex_lock(&lock);
+        const int64_t t = now_ms();
+        if (t >= scan) { scan = t + 500; boxes_scan(); }
+        for (int i = 0; i < COUNT(boxes); ++i) if (boxes[i].used) {
+            struct box *b = &boxes[i];
+            if (b->bad ? t - b->asked >= 300 : t - b->asked >= 1000) { box_ask(b, b->bad || !b->pictures ? 2 : 1); b->bad = 0; }
+            p[n].fd = b->fd; p[n].events = POLLIN; p[n].revents = 0; who[n++] = i;
+        }
+        link_ask();
+        const int d = dirty;
+        pthread_mutex_unlock(&lock);
+        if (d) draw_soon();
+        if (poll(p, (nfds_t)n, 100) <= 0) continue;
+        pthread_mutex_lock(&lock);
+        for (int i = 0; i < n; ++i) if (p[i].revents) {
+            if (p[i].revents & (POLLERR | POLLHUP | POLLNVAL)) box_drop(&boxes[who[i]]); else box_read(&boxes[who[i]]);
+        }
+        pthread_mutex_unlock(&lock);
+    }
+    return none;
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "--defaults")) { settings_write(stdout); return 0; }
@@ -495,9 +519,13 @@ int main(int argc, char **argv)
     settings_read(argc > 1 ? argv[1] : "/run/settings.txt");
     if (set.smax < set.smin) set.smax = set.smin;
     for (int i = 0; i < COUNT(keys); ++i) keys[i].fd = -1;
+    rnd_s = roll(0xffffffffu) | 1;
+    wake_fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+    pthread_t th;
+    if (pthread_create(&th, 0, midi_thread, 0)) return 1;
     const int64_t start = now_ms();
-    int64_t scan = 0, look = 0, words = 0;
-    int told = 0;
+    int64_t scan = 0, seek = 0, words = 0, tick = 0, twitch = start + 20000, slow = 0, frames = 0;
+    int told = 0, empty = 0;
     change_later();
     for (;;) {
         int64_t t = now_ms();
@@ -506,37 +534,57 @@ int main(int argc, char **argv)
             dirty = 1;
         }
         /* a converter switched on later: look again until one has said what it takes, then now and then */
-        if (drm >= 0 && t >= look) { told = outs_find(); look = now_ms() + (told ? 10000 : 3000); }
-        if (t >= scan) { scan = t + 500; boxes_scan(); keys_scan(); }
-        for (int i = 0; i < COUNT(boxes); ++i) if (boxes[i].used) {
-            struct box *b = &boxes[i];
-            if (b->bad ? t - b->asked >= 300 : t - b->asked >= 1000) { box_ask(b, b->bad || !b->pictures ? 2 : 1); b->bad = 0; }
-        }
-        if (!shown || !wanted(shown)) { struct box *was = shown; for (int i = 0; i < COUNT(boxes); ++i) if (wanted(&boxes[i])) { change(0); break; } if (was && shown == was) { shown = 0; dirty = 1; } }
+        if (drm >= 0 && t >= seek) { told = outs_find(); seek = now_ms() + (told ? 10000 : 3000); }
+        if (t >= scan) { scan = t + 500; keys_scan(); }
+
+        pthread_mutex_lock(&lock);
+        if (!shown || !wanted(shown)) { struct box *was = shown; for (int i = 0; i < COUNT(boxes); ++i) if (wanted(&boxes[i])) { change(0); break; } if (was && shown == was) { shown = 0; dirty = glitch_now = 1; } }
         else if (t >= change_at) change(0);
-        if (!shown && t >= words) { words = t + 1000; dirty = 1; }           /* the words may have changed */
+        const int say_words = !shown && (t >= words || !empty);        /* the words may have changed */
+        if (glitch_now) { if (set.glitch) glitch_start(rin(G_TEAR, G_MELT), cur, t); glitch_now = 0; dirty = 1; }
+        int draw = dirty;
+        dirty = 0;
+        if (shown && draw) memcpy(cur, shown->px, sizeof cur);
+        empty = !shown;
+        pthread_mutex_unlock(&lock);
+        if (say_words) { words = t + 1000; message(cur); draw = 1; }
+
+        if (set.glitch && gl.kind == G_NONE && t >= twitch) { glitch_start(G_TWITCH, 0, t); twitch = t + rin(12000, 50000); }
+        if ((set.mood || gl.kind) && t >= tick) { tick = t + 32; draw = 1; }
+        look = (struct look){ set.color, set.size, set.right, set.down, set.tv, set.mood, frame };
 
         int busy = 0;
-        if (drm >= 0) busy = outs_draw();
-        else if (plain.map && dirty) {
-            dirty = 0; picture(work, plain.w, plain.h, plain.pitch);
+        if (drm >= 0) {
+            if (draw) for (int i = 0; i < n_outs; ++i) outs[i].stale = 1;
+            busy = outs_draw(t);
+        } else if (plain.map && draw) {
+            picture(work, plain.w, plain.h, plain.pitch, cur, &look, t);
             if (plain.bgr) for (int i = 0; i < plain.pitch * plain.h; ++i) { const uint32_t c = work[i]; work[i] = (c & 0xff00) | c >> 16 | (c & 0xff) << 16; }
             memcpy(plain.map, work, (size_t)plain.pitch * (size_t)plain.h * 4);
         }
-        struct pollfd p[COUNT(boxes) + COUNT(keys) + 1]; int who[COUNT(p)], n = 0;
+        if (draw && (n_outs || plain.map)) { slow += now_ms() - t; if (++frames == 300) say("drawing takes %.1f ms", (double)slow / 300); }
+
+        struct pollfd p[COUNT(keys) + 2]; int who[COUNT(p)], n = 0;
+        p[n].fd = wake_fd; who[n++] = -2;
         if (drm >= 0) { p[n].fd = drm; who[n++] = -1; }
-        for (int i = 0; i < COUNT(boxes); ++i) if (boxes[i].used) { p[n].fd = boxes[i].fd; who[n++] = i; }
-        for (int i = 0; i < COUNT(keys); ++i) if (keys[i].fd >= 0) { p[n].fd = keys[i].fd; who[n++] = 100 + i; }
+        for (int i = 0; i < COUNT(keys); ++i) if (keys[i].fd >= 0) { p[n].fd = keys[i].fd; who[n++] = i; }
         for (int i = 0; i < n; ++i) { p[i].events = POLLIN; p[i].revents = 0; }
-        if (poll(p, (nfds_t)n, busy ? 20 : 100) <= 0) continue;
+        int64_t wait = busy ? 20 : set.mood || gl.kind ? tick - now_ms() : 100;
+        if (busy) p[0].events = 0;                /* a frame is on its way out: nothing to do until it is */
+        if (poll(p, (nfds_t)n, (int)(wait < 0 ? 0 : wait > 100 ? 100 : wait)) <= 0) continue;
         for (int i = 0; i < n; ++i) {
             if (!p[i].revents) continue;
-            if (who[i] < 0) outs_events();
-            else if (who[i] < 100) { if (p[i].revents & (POLLERR | POLLHUP | POLLNVAL)) box_drop(&boxes[who[i]]); else box_read(&boxes[who[i]]); }
+            if (who[i] == -2) { uint64_t v; (void)!read(wake_fd, &v, sizeof v); }
+            else if (who[i] < 0) outs_events();
             else {
                 struct input_event e[32]; const ssize_t got = read(p[i].fd, e, sizeof e);
-                if (got <= 0) { if (got == 0 || errno != EAGAIN) { close(p[i].fd); keys[who[i] - 100].fd = -1; } continue; }
-                for (ssize_t k = 0; k < got / (ssize_t)sizeof *e; ++k) if (e[k].type == EV_KEY && e[k].value) key(e[k].code, e[k].value == 2);
+                if (got <= 0) { if (got == 0 || errno != EAGAIN) { close(p[i].fd); keys[who[i]].fd = -1; } continue; }
+                for (ssize_t k = 0; k < got / (ssize_t)sizeof *e; ++k) if (e[k].type == EV_KEY && e[k].value) {
+                    const int own = e[k].code == KEY_S || e[k].code == KEY_POWER;     /* slow, and no box in it */
+                    if (!own) pthread_mutex_lock(&lock);
+                    key(e[k].code, e[k].value == 2);
+                    if (!own) pthread_mutex_unlock(&lock);
+                }
             }
         }
     }

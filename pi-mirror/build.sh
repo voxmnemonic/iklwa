@@ -27,7 +27,7 @@ if [ ! -f "$B/busybox" ]; then
   dpkg-deb --fsys-tarfile "$B/bb.deb" | tar -xO ./usr/bin/busybox > "$B/busybox"
 fi
 
-aarch64-linux-gnu-gcc -static -O2 -Wall -Wextra -Werror -s -o "$B/mirror" mirror.c ../ui/vs_gfx.c
+aarch64-linux-gnu-gcc -static -O3 -mcpu=cortex-a53 -ffast-math -Wall -Wextra -Werror -s -o "$B/mirror" mirror.c ../ui/vs_gfx.c -lm -pthread
 
 R=$B/root; rm -rf "$R"; mkdir -p "$R/bin" "$R/dev" "$R/lib/modules"
 cp init "$R/init"; cp "$B/busybox" "$B/mirror" save-log save-settings "$R/bin/"; chmod 755 "$R/init" "$R"/bin/*
