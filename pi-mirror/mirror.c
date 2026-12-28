@@ -364,14 +364,15 @@ static int outs_find(void)
         c.modes_ptr = (uintptr_t)modes; c.encoders_ptr = (uintptr_t)encs; c.count_props = 0;
         if (xioctl(drm, DRM_IOCTL_MODE_GETCONNECTOR, &c) || c.connection != 1) continue;
         if (c.count_modes > 256) c.count_modes = 256;
-        const struct drm_mode_modeinfo *m = 0, *best = 0;
+        const struct drm_mode_modeinfo *m = 0, *best = 0, *hd = 0;
         for (unsigned k = 0; k < c.count_modes; ++k) {
             if (modes[k].flags & DRM_MODE_FLAG_INTERLACE) continue;
             if (modes[k].type & DRM_MODE_TYPE_PREFERRED && !m) { m = &modes[k]; told = 1; }
             if (modes[k].hdisplay == 720 && modes[k].vdisplay == 480 && !best) best = &modes[k];
+            if (modes[k].hdisplay == 1280 && modes[k].vdisplay == 720 && !hd) hd = &modes[k];
         }
         if (set.output) m = &TIMING[set.output - 1];
-        else if (best || !m) m = best ? best : &TIMING[0];         /* 480 lines, what an old TV draws */
+        else m = best ? best : hd ? hd : m ? m : &TIMING[0];       /* 480 lines, what an old TV draws; or 720, light work for a Pi 3 */
         uint32_t can = 0;
         for (unsigned k = 0; k < c.count_encoders; ++k) { struct drm_mode_get_encoder e = { .encoder_id = encs[k] }; if (!xioctl(drm, DRM_IOCTL_MODE_GETENCODER, &e)) can |= e.possible_crtcs; }
         for (unsigned k = 0; k < r.count_crtcs && k < 16; ++k) if (can & ~taken & 1u << k) {
@@ -426,7 +427,7 @@ static int outs_draw(void)                        /* 1: some output still has to
     return left;
 }
 /* No HDMI driver: the plain picture memory the Pi's own firmware may have left, better than a black screen */
-static struct { uint32_t *map; int w, h, pitch; } plain;
+static struct { uint32_t *map; int w, h, pitch, bgr; } plain;
 static void plain_open(void)
 {
     const int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
@@ -434,7 +435,7 @@ static void plain_open(void)
     if (fd < 0) return;
     if (!ioctl(fd, FBIOGET_VSCREENINFO, &v) && !ioctl(fd, FBIOGET_FSCREENINFO, &f) && v.bits_per_pixel == 32) {
         void *p = mmap(0, f.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-        if (p != MAP_FAILED) { plain.map = p; plain.w = (int)v.xres; plain.h = (int)v.yres; plain.pitch = (int)f.line_length / 4; work = malloc((size_t)f.line_length * v.yres); }
+        if (p != MAP_FAILED) { plain.map = p; plain.w = (int)v.xres; plain.h = (int)v.yres; plain.pitch = (int)f.line_length / 4; plain.bgr = v.red.offset == 0; work = malloc((size_t)f.line_length * v.yres); }
     }
     close(fd);
     if (plain.map && work) say("no HDMI driver, using the firmware's %dx%d picture", plain.w, plain.h);
@@ -518,7 +519,9 @@ int main(int argc, char **argv)
         int busy = 0;
         if (drm >= 0) busy = outs_draw();
         else if (plain.map && dirty) {
-            dirty = 0; picture(work, plain.w, plain.h, plain.pitch); memcpy(plain.map, work, (size_t)plain.pitch * (size_t)plain.h * 4);
+            dirty = 0; picture(work, plain.w, plain.h, plain.pitch);
+            if (plain.bgr) for (int i = 0; i < plain.pitch * plain.h; ++i) { const uint32_t c = work[i]; work[i] = (c & 0xff00) | c >> 16 | (c & 0xff) << 16; }
+            memcpy(plain.map, work, (size_t)plain.pitch * (size_t)plain.h * 4);
         }
         struct pollfd p[COUNT(boxes) + COUNT(keys) + 1]; int who[COUNT(p)], n = 0;
         if (drm >= 0) { p[n].fd = drm; who[n++] = -1; }

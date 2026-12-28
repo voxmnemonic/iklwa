@@ -1,12 +1,12 @@
 # The stage mirror
 
-An SD card for a Raspberry Pi 5 that puts the FM-1s' screens on a TV. It shows one FM-1 at a time and changes over at random moments.
+An SD card for a Raspberry Pi 5 or a Pi 3 (B or B+) that puts the FM-1s' screens on a TV. It shows one FM-1 at a time and changes over at random moments.
 Both need a build with the mirror in it (branch `claude/project-thread-quysry` here and in CUdGEL).
 
 ## Use it
 
 1. Write `FM1-stage-mirror.img.xz` to an SD card with Raspberry Pi Imager: *Choose OS > Use custom*. Say no to customising.
-2. Connect the converter to the HDMI port **next to the Pi's USB-C socket** and the FM-1s to the Pi's USB ports. Power on last.
+2. Connect the converter to HDMI (on a Pi 5, the port **next to the USB-C socket**) and the FM-1s to the Pi's USB ports. Power on last.
 
 There is no shutting down: just pull the plug. The system runs from memory. The card is written only when S is pressed, and
 once per start for `mirror-log.txt`, in place.

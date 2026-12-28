@@ -1,9 +1,14 @@
-# Raspberry Pi 5, FM-1 stage mirror. Nothing here needs changing: the settings are in mirror-settings.txt
+# FM-1 stage mirror, for a Raspberry Pi 5 or 3. Nothing here needs changing: the settings are in mirror-settings.txt
 arm_64bit=1
-kernel=kernel_2712.img
 initramfs initramfs.gz followkernel
-dtoverlay=vc4-kms-v3d-pi5,noaudio
 max_framebuffers=2
 disable_fw_kms_setup=1
 disable_overscan=1
 disable_splash=1
+[pi5]
+kernel=kernel_2712.img
+dtoverlay=vc4-kms-v3d-pi5,noaudio
+[pi3]
+kernel=kernel8.img
+dtoverlay=vc4-kms-v3d,noaudio
+[all]

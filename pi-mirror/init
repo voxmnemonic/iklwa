@@ -6,7 +6,7 @@ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
 exec >/run/log 2>&1
 echo 0 > /proc/sys/kernel/printk
 uname -a; tr -d '\0' < /proc/device-tree/model; echo
-modprobe -a i2c-brcmstb snd-soc-hdmi-codec vc4 snd-usb-audio
+modprobe -a i2c-brcmstb i2c-bcm2835 snd-soc-hdmi-codec vc4 snd-usb-audio
 # everything else this Pi has that a driver on the card fits: its fan, its power button
 find /sys/devices -name modalias -exec cat {} + | sort -u | xargs modprobe -a -b -q
 i=0
