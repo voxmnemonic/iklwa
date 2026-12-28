@@ -27,7 +27,7 @@ TANK: a feedback reverb with the overdrive inside it, that you play with your ha
 ## What's in it
 
 - **BASS:** three oscillators into a four-pole ladder filter, in the style of the Model D.
-- **LEAD:** a wavetable synth. Ten tables, a path that scans them as the pattern plays, and a low, band, high, notch or peak filter.
+- **LEAD:** a wavetable synth. Twelve tables, a path that scans them as the pattern plays, and a low, band, high, notch or peak filter.
 - **DRONE:** four FM layers stacked in fifths, octaves or something worse, drifting and breathing.
 - **The TANK:** chorus into a feedback reverb that you can overdrive, freeze, drown the whole mix in, or drag down by octaves.
 - **Distortion on every track,** six kinds, and ducking that pumps on every beat or follows a drum machine's kick.
