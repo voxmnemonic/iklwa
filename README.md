@@ -29,6 +29,7 @@ TANK: a feedback reverb with the overdrive inside it, that you play with your ha
 - **LEAD:** a wavetable synth. Twelve tables, a path that scans them as the pattern plays, and a low, band, high, notch or peak filter.
 - **DRONE:** four FM layers stacked in fifths, octaves or something worse, drifting and breathing.
 - **The TANK:** chorus into a feedback reverb that you can overdrive, freeze, drown the whole mix in, or drag down by octaves.
+- **WAIL:** hold it for a riser. A track climbs an octave into the swelling TANK, and drops back onto a hard hit when you let go.
 - **Distortion on every track,** six kinds, and ducking that pumps on every beat or follows a drum machine's kick.
 - **A sequencer:** 16 patterns of up to 64 steps, each with its own sound and effects that change with it. Each track has its own
   length, and there are ratchets, accents, pitch bends, a sound lock on any step, song mode and two LFOs a track.
