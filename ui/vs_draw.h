@@ -1182,6 +1182,7 @@ static const char *home_line(uint32_t now)
     if ((int32_t)(ui.seam_until - now) <= 0 && ui.knob_focus < 4 && ui.knob_at && now - ui.knob_at < 2500u)     /* the knob just turned, explained */
         return help_sound(ui.track, SOUND_P(ui.knob_focus));
     const char *talk = her_mood(now);
+    if (!talk && !vs_running() && now - ui.stopped_at > 120000u) return "AWAITING DESCENT";
     return talk ? talk : her_lines[(now / 4500u * 7u) % (unsigned)N_LINES];
 }
 
