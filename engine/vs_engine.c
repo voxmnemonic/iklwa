@@ -1302,7 +1302,7 @@ VS_CTRL unsigned vs_clock_tempo(void)
     uint32_t len = clk_len, q = clk_n == CLK_N && len ? 451584000u / len : 0;
     return q >= 40u * 16u && q <= 250u * 16u ? q : 0;
 }
-VS_AUDIO_CODE static void clock_follow(unsigned frames)
+VS_RARE void clock_follow(unsigned frames)
 {
     clk_now += frames << 8;
     if (clk_idle < (1u << 30)) clk_idle += frames;
@@ -1429,7 +1429,7 @@ VS_RARE void voice_trigger(unsigned t, unsigned vel, int accent_step, unsigned n
 VS_AUDIO_CODE int vs_bend_level(unsigned ext) { const int k = (int)(ext >> 5 & 7u); return k < 4 ? k : 3 - k; }
 VS_AUDIO_CODE int vs_bend_semis(unsigned t, int l) { const int r = st.bend[t][0], a = l < 0 ? -l : l, b = a > 2 || a > r ? r : a; return l < 0 ? -b : b; }
 /* a bend, as a factor */
-VS_SHARED void bend_factor(unsigned t)
+VS_RARE void bend_factor(unsigned t)
 {
     int32_t b = bend_q16[t];
     if (!b) { bend_mul[t] = 0; return; }
@@ -1440,7 +1440,7 @@ VS_SHARED void bend_factor(unsigned t)
 /* The pitch slides to where the hand, else this step, wants it, plus the wheel.
  * WAIL winds it up an octave, evenly over 32 steps, and drops it from there. */
 static int32_t wail_deep; static uint8_t wail_drop[VS_TRACKS];
-VS_SHARED void bend_run(unsigned t, unsigned n)
+VS_RARE void bend_run(unsigned t, unsigned n)
 {
     if (perf_mask >> (VS_PERF_WAIL_AT + t) & 1u) {
         if (bend_q16[t] < 12 << 16) bend_q16[t] += (int32_t)(n * (24576u << 8) / m.step_q8);
