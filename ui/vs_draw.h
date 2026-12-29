@@ -1572,14 +1572,18 @@ static void draw_home(uint32_t now)
             const int x = (int)(vs_gfx_rand() % 37u) - 18, y = (int)(vs_gfx_rand() % 57u) - 28;
             if (x * x * 5 + y * y * 2 < 1600) vs_gfx_pixel(cx + x, hy + y, INK);
         }
-        const uint32_t ph = now % 11000u;                    /* every 11 s one glitches in, holds, and glitches out */
-        if (ph >= 9300u) {
-            const int t = (int)(ph - 9300u);
-            form = (int)((now / 11000u * 3u + 1u) % FACES);
-            edge = t < 280 ? 280 - t : t > 1420 ? t - 1420 : 0;
+        const uint32_t ph = now % 13000u;                    /* every 13 s one glitches in, holds three seconds, and glitches out */
+        if (ph >= 9440u) {
+            const int t = (int)(ph - 9440u);
+            form = (int)((now / 13000u * 3u + 1u) % FACES);
+            edge = t < 280 ? 280 - t : t > 3280 ? t - 3280 : 0;
             if (edge && (int)(vs_gfx_rand() % 280u) < edge) form = -1;
         }
-        if (form < 0 && rage > 40 && (int)(vs_gfx_rand() % 900u) < rage - 40) { form = (int)(vs_gfx_rand() % FACES); edge = rage / 2; }
+        else if (rage > 40) {                                /* the TANK: they break through, each for most of a second */
+            static uint32_t burst; static uint8_t which;
+            if (ph < 8500u && now - burst >= 900u && (int)(vs_gfx_rand() % 2700u) < rage - 40) { burst = now; which = (uint8_t)(vs_gfx_rand() % FACES); }
+            if (now - burst < 900u) { form = which; edge = rage / 2; }
+        }
         if (ui.possessed) { form = SCREAM; edge = vs_gfx_rand() & 3u ? 0 : 200; }   /* DESCENT: the scream holds */
         if (form >= 0) other_face(form, cx, hy, now);
     }

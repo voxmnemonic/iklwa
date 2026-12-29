@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.5.0
+
 - **The mixer is a row of spears:** each as high as it is loud. The blades fill with the sound, the duck drives them into the ground, and a muted track is only an outline. The knobs are the same.
 - **She Who Weeps is redrawn:** a drowned face behind wet hair, one eye showing. The hair parts on the kick. She looks different at
   start-up, on HOME and on the red banners.
@@ -9,6 +11,8 @@
   and she holds up a sigil. The bird and the sigil are blue.
 - **HOME says AWAITING DESCENT** when it has been stopped for two minutes. It said Z Z Z.
 - The FM-1's original voices, which never played here, are gone. That made the room for her. Nothing sounds different.
+- **Her other faces stay up longer** on HOME: three seconds each, where it was one.
+- Projects and sounds are saved as in v1.1.0 to v1.4.0, so you can go back and forth.
 
 ## v1.4.0
 
