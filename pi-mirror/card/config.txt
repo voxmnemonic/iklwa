@@ -7,8 +7,9 @@ disable_overscan=1
 disable_splash=1
 [pi5]
 kernel=kernel_2712.img
-dtoverlay=vc4-kms-v3d-pi5,noaudio
+dtoverlay=vc4-kms-v3d-pi5
 [pi3]
+dtparam=audio=on
 kernel=kernel8.img
-dtoverlay=vc4-kms-v3d,noaudio
+dtoverlay=vc4-kms-v3d
 [all]

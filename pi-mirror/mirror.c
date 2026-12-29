@@ -7,7 +7,8 @@
  * firmware/fm1_mirror.h, which describes the messages. All of them are asked
  * for their screens all the time, so changing over is immediate. With CUdGEL
  * and IKLwA both there, CUdGEL's clock and messages go on to IKLwA. That has
- * a thread to itself, so no drawing ever makes a clock wait. */
+ * a thread to itself, so no drawing ever makes a clock wait.
+ * Their sound is in sound.h. */
 #define _GNU_SOURCE
 #include <ctype.h>
 #include <dirent.h>
@@ -56,7 +57,7 @@ static const char *const OUTPUT[] = { "auto", "480p", "720p", "1080p" };
 static const char *const SHOW[] = { "both", "cudgel", "iklwa" };
 static const char *const MOOD[] = { "off", "low", "high" };
 static const char *const ONOFF[] = { "off", "on" };
-static struct { int color, size, right, down, tv, output, smin, smax, show, messages, glitch, mood, midi; } set = { 0, 88, 0, 0, 0, 0, 10, 40, 0, 1, 1, 2, 1 };
+static struct { int color, size, right, down, tv, output, smin, smax, show, messages, glitch, mood, midi, sound, sound_tv, record; } set = { 0, 88, 0, 0, 0, 0, 10, 40, 0, 1, 1, 2, 1, 1, 1, 1 };
 static const struct { const char *name; int *v; const char *const *word; int lo, hi; const char *help; } SETTING[] = {
     { "switch_min", &set.smin, 0, 1, 3600, "Seconds each FM-1 stays on the TV: a random time between these two" },
     { "switch_max", &set.smax, 0, 1, 3600, 0 },
@@ -70,7 +71,10 @@ static const struct { const char *name; int *v; const char *const *word; int lo,
     { "tv", &set.tv, TV, 0, 1, "4:3 for an old TV, 16:9 for a wide one. If the picture looks squeezed or stretched, try the other" },
     { "output", &set.output, OUTPUT, 0, 3, "What goes out of HDMI: auto, 480p, 720p or 1080p. If the TV stays black, try 720p" },
     { "midi_link", &set.midi, ONOFF, 0, 1, "on or off: CUdGEL's clock, patterns and hits go to IKLwA through the Pi" },
-    { "messages", &set.messages, ONOFF, 0, 1, "on or off: the words on the TV while no FM-1 is there" },
+    { "sound", &set.sound, ONOFF, 0, 1, "on or off: take the FM-1s' sound in over USB. Off, and the next two do nothing" },
+    { "sound_tv", &set.sound_tv, ONOFF, 0, 1, "on or off: that sound on the TV. A Pi 3's headphone jack and a USB sound adapter always have it" },
+    { "record", &set.record, ONOFF, 0, 1, "on or off: record each FM-1 to a file of its own when a USB stick is in the Pi" },
+    { "messages", &set.messages, ONOFF, 0, 1, "on or off: the words on the TV while no FM-1 is there, and about recording" },
 };
 static void settings_read(const char *path)
 {
@@ -103,6 +107,8 @@ static void settings_write(FILE *f)
     }
 }
 
+#include "sound.h"
+
 /* ---- the boxes ---- */
 struct box {
     int used, fd, card, dev, kind, pictures, len, bad, sn;     /* kind: 'C' or 'I', 0 until the first message */
@@ -131,6 +137,7 @@ static void box_drop(struct box *b)
     if (shown == b) shown = 0;
     if (lk.from == b) lk.from = 0;
     if (lk.to == b) lk.to = 0;
+    if (b->card < 32) atomic_store(&card_kind[b->card], 0);
     b->used = 0; dirty = 1; glitch_now = 1;
 }
 /* One whole message: F0 7D 'V' 'M' kind band lo hi token... F7 */
@@ -152,7 +159,7 @@ static void box_take(struct box *b)
             b->px[pos] = (uint8_t)(d ^ (pos >= at + N ? b->px[pos - N] : 0)) & 7;
         }
     }
-    if (b->kind != m[4]) { say("box %d is %s", b->card, m[4] == 'C' ? "CUdGEL" : m[4] == 'I' ? "IKLwA" : "unknown"); b->kind = m[4]; }
+    if (b->kind != m[4]) { say("box %d is %s", b->card, m[4] == 'C' ? "CUdGEL" : m[4] == 'I' ? "IKLwA" : "unknown"); b->kind = m[4]; if (b->card < 32) atomic_store(&card_kind[b->card], m[4]); }
     if (!b->pictures++) dirty = 1;
     if (b == shown) dirty = 1;
 }
@@ -227,6 +234,7 @@ static void boxes_scan(void)
         if (ioctl(fd, SNDRV_RAWMIDI_IOCTL_PARAMS, &p)) say("box %d: small buffer (%s)", card, strerror(errno));
         memset(room, 0, sizeof *room);
         room->used = 1; room->fd = fd; room->card = card; room->dev = dev; room->since = now_ms();
+        if (card < 32) atomic_store(&card_kind[card], 1);
         struct snd_rawmidi_info in = { .device = (unsigned)dev };
         say("box %d: MIDI device \"%s\"", card, ioctl(fd, SNDRV_RAWMIDI_IOCTL_INFO, &in) ? "?" : (char *)in.name);
         box_ask(room, 2); dirty = 1;
@@ -277,6 +285,13 @@ static void message(uint8_t *px)
         vs_gfx_text_bold((N - vs_gfx_text_bold_width("DESCENT", 4)) / 2, 126, "DESCENT", C_INK, 4);
     }
     for (int i = 0; i < N * N; ++i) px[i] = vs_fb[i / 8] >> (i & 7) & 1;
+}
+/* A few words over the bottom of the picture */
+static void words(uint8_t *px, const char *s)
+{
+    vs_gfx_clear(C_BG);
+    vs_gfx_text_center(120, 216, s, C_INK, 2);
+    for (int i = 208 * N; i < N * N; ++i) px[i] = vs_fb[i / 8] >> (i & 7) & 1;
 }
 /* ---- HDMI ---- */
 /* The standard TV timings, for a converter that doesn't say what it takes */
@@ -384,6 +399,7 @@ static int outs_find(void)
         if (s > most) most = s;
         ++n_outs;
     }
+    if (n_outs) ++hdmi_on;
     if (most) { free(work); work = malloc(most); if (!work) exit(1); }
     dirty = 1;
     return told;
@@ -464,6 +480,8 @@ static void key(int code, int held)
         case KEY_1: case KEY_2: set.show = code == KEY_1 ? 1 : 2; if (!shown || !wanted(shown)) change(0); return;
         case KEY_M: set.mood = (set.mood + 1) % 3; break;
         case KEY_G: set.glitch ^= 1; break;
+        case KEY_N: set.sound_tv ^= 1; atomic_store(&toast, set.sound_tv ? "TV SOUND ON" : "TV SOUND OFF"); return;
+        case KEY_R: atomic_store(&rec_new, 1); return;
         case KEY_C: set.color = (set.color + 1) % 3; break;
         case KEY_A: set.tv ^= 1; break;
         case KEY_T: frame ^= 1; break;
@@ -523,9 +541,11 @@ int main(int argc, char **argv)
     wake_fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
     pthread_t th;
     if (pthread_create(&th, 0, midi_thread, 0)) return 1;
+    sound_start();
     const int64_t start = now_ms();
-    int64_t scan = 0, seek = 0, words = 0, tick = 0, twitch = start + 20000, slow = 0, frames = 0;
+    int64_t scan = 0, seek = 0, next_words = 0, tick = 0, twitch = start + 20000, slow = 0, frames = 0;
     int told = 0, empty = 0;
+    const char *note = 0; int64_t note_end = 0;
     change_later();
     for (;;) {
         int64_t t = now_ms();
@@ -540,14 +560,19 @@ int main(int argc, char **argv)
         pthread_mutex_lock(&lock);
         if (!shown || !wanted(shown)) { struct box *was = shown; for (int i = 0; i < COUNT(boxes); ++i) if (wanted(&boxes[i])) { change(0); break; } if (was && shown == was) { shown = 0; dirty = glitch_now = 1; } }
         else if (t >= change_at) change(0);
-        const int say_words = !shown && (t >= words || !empty);        /* the words may have changed */
+        int words_soon = 0;
+        const int no_box = !shown, was_empty = empty;        /* the words may have changed */
         if (glitch_now) { if (set.glitch) glitch_start(rin(G_TEAR, G_MELT), cur, t); glitch_now = 0; dirty = 1; }
         int draw = dirty;
         dirty = 0;
+        const char *const word = atomic_exchange(&toast, 0);
+        if (word && set.messages) { note = word; note_end = t + 4000; draw = 1; }
+        if (note && t >= note_end) { note = 0; draw = 1; words_soon = 1; }
         if (shown && draw) memcpy(cur, shown->px, sizeof cur);
         empty = !shown;
         pthread_mutex_unlock(&lock);
-        if (say_words) { words = t + 1000; message(cur); draw = 1; }
+        if (no_box && (t >= next_words || !was_empty || words_soon || draw)) { next_words = t + 1000; message(cur); draw = 1; }
+        if (note && draw) words(cur, note);
 
         if (set.glitch && gl.kind == G_NONE && t >= twitch) { glitch_start(G_TWITCH, 0, t); twitch = t + rin(12000, 50000); }
         if ((set.mood || gl.kind) && t >= tick) { tick = t + 32; draw = 1; }

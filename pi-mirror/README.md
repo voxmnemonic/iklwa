@@ -22,10 +22,28 @@ The settings are in `mirror-settings.txt` on the card, which opens on any comput
 | T | A frame, to fit the picture to the TV |
 | M | Mood: off, low, high (embers, smoke, afterglow, dark corners) |
 | G | Glitches on or off |
+| N | The FM-1s' sound on the TV: on or off |
+| R | Start the next recording |
 | A | 4:3 or 16:9 TV |
 | S | Save all of this to the card |
 
 If the TV stays black, set `output = 720p`, then `1080p`. `mirror-log.txt` says what the Pi found.
+
+## Sound
+
+The FM-1s send their sound over the same USB cables as the picture: stereo, after the volume knob, so a knob at zero is silence.
+The Pi plays both together, in stereo, on every output it has:
+
+- **HDMI**, if the converter or TV takes sound. N, or `sound_tv = off`, silences it, for talking beside the TV.
+- **A Pi 3's headphone jack.** A Pi 5 has none.
+- **A USB sound adapter**, on either Pi.
+
+Put a **USB stick** (FAT32 or exFAT) in the Pi and it records by itself, about 3 seconds after the FM-1s are there. The TV says RECORDING.
+Each FM-1 gets a file of its own, `FM1-recordings/take-001-CUdGEL.wav` and `take-001-IKLwA.wav`: 48 kHz, 24 bits, the same start
+and in step to the end, so a video editor can line them up as one. Pull the stick or the plug at any time; that costs the last
+2 seconds or so. A new take starts with every power-up, when another FM-1 is plugged in, and with R. An hour is about 1 GB for each FM-1.
+
+`sound = off` turns all of this off, in case an FM-1 doesn't like it.
 
 ## MIDI between the boxes
 
@@ -37,7 +55,7 @@ CUdGEL needs a build that answers to that. `midi_link = off` in the settings tur
 
 `build.sh` puts Raspberry Pi's kernel and drivers (pinned), busybox and one program, `mirror.c`, on a FAT card. `init` starts it.
 `mirror.c` reads the FM-1s as USB MIDI devices, asks each for its screen every second, and draws straight to HDMI
-(`picture.h`: the mood and the glitches). The MIDI has its own thread, ahead of the drawing.
+(`picture.h`: the mood and the glitches). The MIDI has its own thread, ahead of the sound (`sound.h`) and the drawing.
 `test/usb_fm1.py` is a pretend FM-1 for QEMU's `usb-redir` device, for trying this without a Pi.
 
 The kernel is GPL-2.0, from [raspberrypi/linux](https://github.com/raspberrypi/linux); the commit is in `extra/git_hash` of the

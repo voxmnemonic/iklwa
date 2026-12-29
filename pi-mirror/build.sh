@@ -11,12 +11,12 @@ BB_URL=http://ports.ubuntu.com/ubuntu-ports/pool/main/b/busybox/busybox-static_1
 BB_SHA=d96535e0402c011e0ee43449799df2f4504d44b842e4f2b3a6cbc845508eaafc
 B=$PWD/build; mkdir -p "$B"
 
-if [ ! -f "$B/fw/boot/kernel8.img" ]; then
+if [ ! -f "$B/fw/modules/6.18.33-v8+/kernel/fs/exfat/exfat.ko.xz" ]; then
   rm -rf "$B/fw"; git init -q "$B/fw"
   git -C "$B/fw" config gc.auto 0
   git -C "$B/fw" remote add origin https://github.com/raspberrypi/firmware.git
   git -C "$B/fw" fetch -q --depth 1 --filter=blob:none origin $FW
-  git -C "$B/fw" ls-tree -r --name-only $FW $(for v in $VERS; do echo "modules/$v"; done) | grep -E "/(modules\.(builtin|order|builtin\.modinfo)|kernel/(drivers/(gpu/drm/([^/]*|vc4/.*|display/.*|clients/.*)|i2c/.*|hid/.*|hwmon/.*|media/(cec|mc)/.*|video/backlight/.*|input/keyboard/gpio_keys.*)|sound/(core|usb)/.*|sound/soc/(snd-soc-core.*|codecs/snd-soc-hdmi-codec.*)))$" > "$B/list"
+  git -C "$B/fw" ls-tree -r --name-only $FW $(for v in $VERS; do echo "modules/$v"; done) | grep -E "/(modules\.(builtin|order|builtin\.modinfo)|kernel/(drivers/(gpu/drm/([^/]*|vc4/.*|display/.*|clients/.*)|i2c/.*|hid/.*|hwmon/.*|media/(cec|mc)/.*|video/backlight/.*|input/keyboard/gpio_keys.*|staging/vc04_services/bcm2835-audio/.*)|fs/exfat/.*|sound/(core|usb)/.*|sound/soc/(snd-soc-core.*|codecs/snd-soc-hdmi-codec.*)))$" > "$B/list"
   printf '%s\n' boot/kernel_2712.img boot/bcm2712-rpi-5-b.dtb boot/bcm2712d0-rpi-5-b.dtb boot/overlays/overlay_map.dtb \
     boot/bootcode.bin boot/start.elf boot/fixup.dat boot/kernel8.img boot/bcm2710-rpi-3-b.dtb boot/bcm2710-rpi-3-b-plus.dtb \
     boot/overlays/vc4-kms-v3d.dtbo boot/overlays/vc4-kms-v3d-pi5.dtbo boot/overlays/bcm2712d0.dtbo boot/LICENCE.broadcom boot/COPYING.linux >> "$B/list"
@@ -36,7 +36,7 @@ for v in $VERS; do
   find "$R/lib/modules/$v" -name '*.ko.xz' -exec xz -d {} +
   sed -i 's/\.ko\.xz$/.ko/' "$R/lib/modules/$v/modules.order"
   depmod -b "$R" "$v"
-  for m in vc4 snd-usb-audio i2c-brcmstb i2c-bcm2835 snd-soc-hdmi-codec; do     # each driver and all it needs is there
+  for m in vc4 snd-usb-audio i2c-brcmstb i2c-bcm2835 snd-soc-hdmi-codec snd-bcm2835 exfat; do     # each driver and all it needs is there
     modprobe -d "$R" -S "$v" --show-depends $m > /dev/null
   done
 done

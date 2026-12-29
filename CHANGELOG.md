@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Stage mirror:** an SD card image for a Raspberry Pi 5 or 3 that shows the FM-1s' screens on a TV, one at a time (`pi-mirror/`). It needs
-  a build with the mirror in it. It also passes CUdGEL's clock to IKLwA over USB. This firmware is unchanged.
+  a build with the mirror in it. It also passes CUdGEL's clock to IKLwA over USB, plays both
+  boxes' sound over HDMI, and records each to a USB stick. This firmware is unchanged.
 
 ## v1.2.0
 
