@@ -38,13 +38,14 @@ static void save(const char *name)
 }
 static void shot(const char *name) { vs_ui_draw(now); save(name); }
 /* The firmware hub's card, over the start-up screen just drawn: She Who Weeps, the
- * name, and who she plays with. CUdGEL's tool draws his with the same layout. */
+ * name, and who she is bound to. CUdGEL's tool draws his with the same layout. */
 static void card(void)
 {
     vs_gfx_rect(0, 160, VS_W, 80, C_BG);
     vs_gfx_rect(0, 162, VS_W, 48, C_INK);
     vs_gfx_text_bold((VS_W - vs_gfx_text_bold_width("IKLwA", 5)) / 2, 169, "IKLwA", C_BG, 5);
-    vs_gfx_text_center(VS_W / 2, 219, "PLAYS WITH CUdGEL", C_INK, 2);
+    vs_gfx_text_center(VS_W / 2, 213, "COSMICALLY INTERTWINED", C_INK, 1);     /* tools/doc_screens.sh enlarges these two lines */
+    vs_gfx_text_center(VS_W / 2, 222, "WITH CUdGEL", C_INK, 1);
     save("card");
 }
 
