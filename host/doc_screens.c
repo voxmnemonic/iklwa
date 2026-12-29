@@ -27,15 +27,25 @@ static void tap(int b) { in.buttons |= 1u << b; step(); in.buttons &= ~(1u << b)
 static void key(uint8_t k) { in.keys |= 1u << k; step(); in.keys &= ~(1u << k); step(); }
 static void hold_for(unsigned ms) { for (unsigned t = 0; t < ms; t += 30) step(); }   /* keep reading the panel */
 static void knob(int k, int d) { in.enc[2 + k] = (int16_t)d; step(); }
-static void shot(const char *name)
+static void save(const char *name)
 {
-    vs_ui_draw(now);
     char path[128]; snprintf(path, sizeof path, "build/doc_%s.rgba", name);
     FILE *f = fopen(path, "wb");
     if (!f) { perror(path); return; }
     uint8_t row[VS_W * 4];
     for (int y = 0; y < VS_H; ++y) { vs_gfx_row_rgba(y, row); fwrite(row, 1, sizeof row, f); }
     fclose(f);
+}
+static void shot(const char *name) { vs_ui_draw(now); save(name); }
+/* The firmware hub's card, over the start-up screen just drawn: She Who Weeps, the
+ * name, and who she plays with. CUdGEL's tool draws his with the same layout. */
+static void card(void)
+{
+    vs_gfx_rect(0, 160, VS_W, 80, C_BG);
+    vs_gfx_rect(0, 162, VS_W, 48, C_INK);
+    vs_gfx_text_bold((VS_W - vs_gfx_text_bold_width("IKLwA", 5)) / 2, 169, "IKLwA", C_BG, 5);
+    vs_gfx_text_center(VS_W / 2, 219, "PLAYS WITH CUdGEL", C_INK, 2);
+    save("card");
 }
 
 static struct vs_state slot[VS_SLOTS]; static int used[VS_SLOTS];
@@ -109,6 +119,7 @@ int main(void)
     tap(VS_B_SAVE); key(black_keys[1]); for (int i = 0; i < 3; ++i) knob(0, 1);
     key(white_keys[0]); tick_ms(1600); shot("sounds");
     vs_ui_init(&h); tick_ms(6300); shot("intro_a"); tick_ms(2700); shot("intro_b"); tick_ms(3000); shot("intro");
+    vs_ui_init(&h); tick_ms(600); card();
     puts("doc screens written");
     return 0;
 }

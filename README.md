@@ -2,14 +2,34 @@
 
 *by VoXTECH*
 
-**A dark little synth for the M-VAVE FM-1.** Three tracks, BASS, LEAD and DRONE, into a chorus and the
-TANK: a feedback reverb with the overdrive inside it, that you play with your hands.
+**IKLwA turns the M-VAVE FM-1 into a dark little synth, and [CUdGEL](https://github.com/voxmnemonic/CUdGEL) turns a second one
+into the drum machine that leads it.** Both are free firmware you install over USB.
+
+<a href="https://github.com/voxmnemonic/CUdGEL"><img src="docs/companions.png" width="720" alt="The Magic Maker of CUdGEL, the drums, and She Who Weeps of IKLwA, the synth, linked over Bluetooth"></a>
 
 [![Latest release](https://img.shields.io/github/v/release/voxmnemonic/iklwa?label=latest%20firmware&color=eb1e28)](https://github.com/voxmnemonic/iklwa/releases/latest)
 [![Build firmware](https://github.com/voxmnemonic/iklwa/actions/workflows/build.yml/badge.svg)](https://github.com/voxmnemonic/iklwa/actions/workflows/build.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSING.md)
 
-<img src="docs/screens/home.png" width="240" alt="HOME: She Who Weeps and the three tracks' filters"> <img src="docs/screens/grid_bass.png" width="240" alt="The grid, with BODY COUNT's bass line"> <img src="docs/screens/table.png" width="240" alt="LEAD's wavetables">
+## Two FM-1s, one band
+
+Put IKLwA on one FM-1 and [CUdGEL](https://github.com/voxmnemonic/CUdGEL) on another. They link over Bluetooth, with no cable
+between them, and CUdGEL leads:
+
+- **In time.** Press PLAY on CUdGEL and both start. IKLwA follows the tempo and changes pattern on the same bar.
+- **The drums push the synth.** CUdGEL's kick can duck IKLwA's sound.
+- **Punch-ins on one box or both.** Each IKLwA project chooses.
+- **Two songs made for the pair.** BLACK MOTOR and GRAVE WEIGHT are built into both.
+- **The characters talk.** Open HOME on both, and She Who Weeps and the Magic Maker answer each other.
+- **One set of habits.** The same buttons open the same kind of page on both.
+
+<img src="https://raw.githubusercontent.com/voxmnemonic/CUdGEL/main/docs/screens/talk.png" width="240" alt="CUdGEL's HOME while linked: the Magic Maker says SISTER. I KNOW YOUR REVERB."> <img src="docs/screens/talk.png" width="240" alt="IKLwA's HOME while linked: She Who Weeps says I CAN HEAR YOU THROUGH THE WATER.">
+
+**To link them:** put the latest release on both and switch them on, with no phone or
+computer connected to IKLwA over Bluetooth. Hold **EDIT** and press **GLO** on CUdGEL, and wait for LINKED.
+[More about the link](docs/HOW-TO-PLAY.md#with-a-drum-machine).
+
+**Only one FM-1?** IKLwA is a complete synth by itself, and it follows any drum machine's clock over MIDI.
 
 ## Get it
 
@@ -24,6 +44,8 @@ TANK: a feedback reverb with the overdrive inside it, that you play with your ha
 > is at your own risk.
 
 ## What's in it
+
+<img src="docs/screens/home.png" width="240" alt="HOME: She Who Weeps and the three tracks' filters"> <img src="docs/screens/grid_bass.png" width="240" alt="The grid, with BODY COUNT's bass line"> <img src="docs/screens/table.png" width="240" alt="LEAD's wavetables">
 
 - **BASS:** three oscillators into a four-pole ladder filter, in the style of the Model D.
 - **LEAD:** a wavetable synth. Twelve tables, a path that scans them as the pattern plays, and a low, band, high, notch or peak filter.
@@ -64,12 +86,6 @@ troubleshooting.
 - Newer FM-1s (M-VAVE logo on the front) have a different flash chip. If yours is one, please
   [say how it goes](https://github.com/voxmnemonic/iklwa/issues).
 - Don't upload samples with M-VAVE's workbench while IKLwA is installed: that overwrites your saves.
-
-## With a drum machine
-
-IKLwA plays on its own, or follows any drum machine's clock over MIDI. It has a sibling,
-[CUdGEL](https://github.com/voxmnemonic/CUdGEL), a separate drum firmware for a second FM-1 with the same buttons and pages.
-CUdGEL leads it over Bluetooth, with no cable between them. Put the latest release on both. [How](docs/HOW-TO-PLAY.md#with-a-drum-machine).
 
 ## Help, and the code
 
