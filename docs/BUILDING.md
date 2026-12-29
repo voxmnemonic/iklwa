@@ -23,7 +23,7 @@ those two. Each one's output is in `build/logs/`.
 **The sound is pinned.** `host/golden_test.c` holds a checksum of each stock project and of each track's built-in sounds. If one
 changes, the sound changed. Put the new sum in only when that was the point.
 
-`tools/doc_screens.sh` (needs Python's Pillow) makes the guide's pictures with the firmware's own drawing code. It writes the ones
+`tools/doc_screens.sh` (needs Python's Pillow) makes the guide's pictures, the README's banners and the hub card with the firmware's own drawing code. It writes the ones
 the docs show to `docs/screens/` and the rest to `build/`.
 
 ## Firmware

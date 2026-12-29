@@ -2,36 +2,50 @@
 
 *by VoXTECH*
 
-**IKLwA turns the M-VAVE FM-1 into a dark little synth, and [CUdGEL](https://github.com/voxmnemonic/CUdGEL) turns a second one
-into the drum machine that leads it.** Both are free firmware you install over USB.
+**A dark synth for the M-VAVE FM-1. Three voices, BASS, LEAD and DRONE, sinking into the TANK: a reverb that feeds on itself,
+with the overdrive inside it.**
 
 <a href="https://github.com/voxmnemonic/CUdGEL"><img src="docs/companions.png" width="720" alt="The Magic Maker of CUdGEL, the drums, and She Who Weeps of IKLwA, the synth, linked over Bluetooth"></a>
+
+She is She Who Weeps. She was singing before you came in. The one hitting things behind the door is her brother, the Magic Maker:
+[CUdGEL](https://github.com/voxmnemonic/CUdGEL), the drum machine, for a second FM-1. Put them in the same room and they find
+each other.
 
 [![Latest release](https://img.shields.io/github/v/release/voxmnemonic/iklwa?label=latest%20firmware&color=eb1e28)](https://github.com/voxmnemonic/iklwa/releases/latest)
 [![Build firmware](https://github.com/voxmnemonic/iklwa/actions/workflows/build.yml/badge.svg)](https://github.com/voxmnemonic/iklwa/actions/workflows/build.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSING.md)
 
-## Two FM-1s, one band
+<img src="docs/art/brother.png" width="100%" alt="HER BROTHER HITS. SHE ANSWERS.">
 
-Put IKLwA on one FM-1 and [CUdGEL](https://github.com/voxmnemonic/CUdGEL) on another. They link over Bluetooth, with no cable
-between them, and CUdGEL leads:
+## Cosmically intertwined
 
-- **In time.** Press PLAY on CUdGEL and both start. IKLwA follows the tempo and changes pattern on the same bar.
-- **The drums push the synth.** CUdGEL's kick can duck IKLwA's sound.
-- **Punch-ins on one box or both.** Each IKLwA project chooses.
-- **Two songs made for the pair.** BLACK MOTOR and GRAVE WEIGHT are built into both.
-- **The characters talk.** Open HOME on both, and She Who Weeps and the Magic Maker answer each other.
-- **One set of habits.** The same buttons open the same kind of page on both.
+Two FM-1s. IKLwA on one, [CUdGEL](https://github.com/voxmnemonic/CUdGEL) on the other. They link over Bluetooth, with no cable
+between them. He leads. She follows him down.
+
+- **One pulse.** Press PLAY on CUdGEL and she wakes with it: same tempo, new patterns on the same bar.
+- **He hits. She sinks.** CUdGEL's kick can duck IKLwA, so the synth goes under with every blow.
+- **The damage can spread.** His punch-ins stay on the drums, or drag her along. Each IKLwA project chooses.
+- **Two songs were written for them both.** BLACK MOTOR and GRAVE WEIGHT are already inside.
+- **They talk.** Leave HOME open on both and watch. You are not part of the conversation.
 
 <img src="https://raw.githubusercontent.com/voxmnemonic/CUdGEL/main/docs/screens/talk.png" width="240" alt="CUdGEL's HOME while linked: the Magic Maker says SISTER. I KNOW YOUR REVERB."> <img src="docs/screens/talk.png" width="240" alt="IKLwA's HOME while linked: She Who Weeps says I CAN HEAR YOU THROUGH THE WATER.">
 
-**To link them:** put the latest release on both and switch them on, with no phone or
-computer connected to IKLwA over Bluetooth. Hold **EDIT** and press **GLO** on CUdGEL, and wait for LINKED.
-[More about the link](docs/HOW-TO-PLAY.md#with-a-drum-machine).
+> **HIM:** SISTER. I KNOW YOUR REVERB.<br>
+> **HER:** BROTHER. YOU ARE STILL LOUD.<br>
+> **HER:** I CAN HEAR YOU THROUGH THE WATER.<br>
+> **HIM:** GOOD. I WAS HITTING IT FOR YOU.
 
-**Only one FM-1?** IKLwA is a complete synth by itself, and it follows any drum machine's clock over MIDI.
+**To join them:** put the latest release on both and switch them on, with no phone or computer connected to IKLwA over
+Bluetooth. Hold **EDIT** and press **GLO** on CUdGEL, and wait for LINKED. [More about the link](docs/HOW-TO-PLAY.md#with-a-drum-machine).
 
-## Get it
+**Only one FM-1?** She has always been able to grieve alone. IKLwA is a complete synth by itself, and it follows any drum
+machine's clock over MIDI.
+
+<a name="get-it"></a>
+
+<img src="docs/art/sink.png" width="100%" alt="SINK A LITTLE. THEN A LITTLE MORE.">
+
+## Go under
 
 | | |
 |---|---|
@@ -43,24 +57,34 @@ computer connected to IKLwA over Bluetooth. Hold **EDIT** and press **GLO** on C
 > IKLwA **has not been confirmed on every FM-1 hardware revision**. Back up your FM-1 before you flash. Flashing custom firmware
 > is at your own risk.
 
-## What's in it
+<a name="whats-in-it"></a>
 
-<img src="docs/screens/home.png" width="240" alt="HOME: She Who Weeps and the three tracks' filters"> <img src="docs/screens/grid_bass.png" width="240" alt="The grid, with BODY COUNT's bass line"> <img src="docs/screens/table.png" width="240" alt="LEAD's wavetables">
+<img src="docs/art/darker.png" width="100%" alt="NOTHING ENDS. IT ONLY GETS DARKER.">
 
-- **BASS:** three oscillators into a four-pole ladder filter, in the style of the Model D.
-- **LEAD:** a wavetable synth. Twelve tables, a path that scans them as the pattern plays, and a low, band, high, notch or peak filter.
+## What's under the veil
+
+<img src="docs/screens/face5.png" width="200" alt="HOME: She Who Weeps speaks to the bluebird"> <img src="docs/screens/table.png" width="200" alt="LEAD's wavetables"> <img src="docs/screens/tank.png" width="200" alt="The TANK, filling"> <img src="docs/screens/mixer.png" width="200" alt="The mixer: a row of spears">
+
+- **BASS:** three oscillators into a four-pole ladder filter, in the style of the Model D. The floor is further than it was.
+- **LEAD:** a wavetable synth. Twelve tables, a path that crawls through them as the pattern plays, and a low, band, high, notch
+  or peak filter.
 - **DRONE:** four FM layers stacked in fifths, octaves or something worse, drifting and breathing.
-- **The TANK:** chorus into a feedback reverb that you can overdrive, freeze, drown the whole mix in, or drag down by octaves.
-- **WAIL:** hold it for a riser. A track climbs an octave into the swelling TANK, and drops back onto a hard hit when you let go.
+- **The TANK:** chorus into a feedback reverb. Overdrive it, freeze it, drown the whole mix in it, or drag it down by octaves.
+  Past one hundred it feeds itself.
+- **WAIL:** hold it and a track climbs an octave into the swelling TANK. Let go and it falls back onto a hard hit.
 - **Distortion on every track,** six kinds, and ducking that pumps on every beat or follows a drum machine's kick.
-- **A sequencer:** 16 patterns of up to 64 steps, each with its own sound and effects that change with it. Each track has its own
-  length, and there are ratchets, accents, pitch bends, a sound lock on any step, song mode and two LFOs a track.
-- **Recording:** play the white keys and your notes land in the pattern as long as you held them.
-- **18 built-in sounds,** six a track, and room to save your own.
-- **Five stock projects,** all hard industrial: BLACK MOTOR (147 BPM) and GRAVE WEIGHT (104 BPM), made to play with CUdGEL's projects
-  of the same names, and FUNERAL TOLL (a slow march), BODY COUNT (150 BPM) and NO LIGHT (a wall of noise), which need nothing else plugged in.
+- **A sequencer that remembers:** 16 patterns of up to 64 steps, each with its own sound and effects that change with it. Each
+  track has its own length, and there are ratchets, accents, pitch bends, a sound lock on any step, song mode and two LFOs a track.
+- **Recording:** play the white keys and your notes land in the pattern, as long as you held them.
+- **18 built-in sounds,** six a track, and room to bury your own.
+- **Five stock projects,** none of them kind: BLACK MOTOR (147 BPM) and GRAVE WEIGHT (104 BPM), made to play with CUdGEL's
+  projects of the same names, and FUNERAL TOLL (a slow march), BODY COUNT (150 BPM) and NO LIGHT (a wall of noise), which need no one else.
+
+<img src="docs/art/hold.png" width="100%" alt="HOLD THE NOTE UNTIL IT HOLDS YOU.">
 
 ## Put it on an FM-1
+
+This part is plain, because it matters.
 
 IKLwA installs like any FM-1 firmware file, for example with [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), a free
 community flasher for Windows, macOS and Linux.
@@ -79,18 +103,22 @@ version.
 CUdGEL's [install guide](https://github.com/voxmnemonic/CUdGEL/blob/main/docs/INSTALL.md) has the same steps in more detail, with
 troubleshooting.
 
-**Good to know**
+<img src="docs/art/water.png" width="100%" alt="THE WATER REMEMBERS EVERY NOTE.">
 
-- Nothing saves by itself. Press SAVE before you switch it off.
-- Saves live where the stock firmware keeps its samples, so saving overwrites some of those. Your backup brings them back.
-- Newer FM-1s (M-VAVE logo on the front) have a different flash chip. If yours is one, please
+## Before you let her in
+
+- **Nothing saves by itself.** The water remembers. The FM-1 does not. Press SAVE before you switch it off.
+- **Saves live where the stock firmware keeps its samples,** so saving overwrites some of those. Your backup brings them back.
+- **Newer FM-1s** (M-VAVE logo on the front) have a different flash chip. If yours is one, please
   [say how it goes](https://github.com/voxmnemonic/iklwa/issues).
-- Don't upload samples with M-VAVE's workbench while IKLwA is installed: that overwrites your saves.
+- **Don't upload samples with M-VAVE's workbench** while IKLwA is installed: that overwrites your saves.
 
-## Help, and the code
+<img src="docs/art/singing.png" width="100%" alt="SHE WAS SINGING BEFORE YOU CAME IN.">
 
-Something wrong, or an idea? Open an [issue](https://github.com/voxmnemonic/iklwa/issues) and say which build you have and
-what was on the screen. To build it yourself: [Building and testing](docs/BUILDING.md). What changed: [Changelog](CHANGELOG.md).
+## If she stops singing
+
+Tell us in an [issue](https://github.com/voxmnemonic/iklwa/issues): which build you have, and what was on the screen.
+To build her yourself: [Building and testing](docs/BUILDING.md). What changed: [Changelog](CHANGELOG.md).
 
 Copyright (C) 2026 Vox (VoXTECH), GPL-3.0-only with the FM1 SDK linking exception, on M-VAVE's
 [fm1_open](https://github.com/M-VAVE/fm1_open). [What comes from where](LICENSING.md). Not affiliated with or endorsed by M-VAVE.
