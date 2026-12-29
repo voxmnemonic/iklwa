@@ -17,7 +17,9 @@ def main():
         m = re.match(r"([0-9a-f]{8}) ([0-9a-f]{8}) \S (\S+)", line)
         if m and int(m[2], 16):
             syms.append((int(m[1], 16), int(m[2], 16), m[3]))
-    at = {n: a for a, _, n in syms}
+    at = {}                                   # a name can be there twice
+    for a, _, n in syms:
+        at.setdefault(n, set()).add(a)
     end = {a: a + z for a, z, _ in syms}
     named = {a: n for a, _, n in syms}
     lost = [v for v in VOICES + [TOP] if v not in at]
@@ -30,16 +32,17 @@ def main():
     def owner(x):
         i = bisect.bisect_right(starts, x) - 1
         return starts[i] if i >= 0 and x < end[starts[i]] else None
-    here = None
+    here, text = None, {}
     for line in code.splitlines():
         ins = re.match(r"\s*([0-9a-f]+):\s", line)
         if ins:
             here = owner(int(ins[1], 16))
+            text.setdefault(here, []).append(line)
         for t in [int(x, 16) for x in re.findall(r":\s*([0-9a-f]+)\s*>", line)] + [int(x) for x in re.findall(r"= (\d{8})\b", line)]:
             to = owner(t)
             if to is not None and to != here:
                 callers.setdefault(to, set()).add(here)
-    seen, todo, ways = set(), [at[v] for v in VOICES], []
+    seen, todo, ways = set(), [a for v in VOICES for a in at[v]], []
     while todo:
         f = todo.pop()
         if f in seen:
@@ -48,13 +51,17 @@ def main():
         up = callers.get(f, set())
         ways.append(f"  {named[f]} at {f:#x} <- {', '.join(sorted(named.get(u, '?') for u in up)) or 'nobody'}")
         todo += [u for u in up if u is not None]
-        if None in up:
-            sys.exit("\n".join(ways) + "\ncannot tell who calls it")
     print("\n".join(sorted(ways)))
     tops = {named[f] for f in seen if not callers.get(f)}
     print("nobody calls:", " ".join(sorted(tops)))
-    if at[TOP] not in seen or callers.get(at[TOP]):
-        sys.exit(f"{TOP} is called, or is not how the voices are reached")
+    if tops != {TOP} or None in seen or any(None in callers.get(f, ()) for f in seen):
+        for f in sorted(seen | at[TOP]):              # the way there, to read
+            if end[f] - f < 300:
+                print(f"\n{named[f]}:", *text.get(f, []), sep="\n")
+        for line in text.get(None, []):
+            if any(f"{f:x} >" in line or str(f) in line for f in seen):
+                print("outside any function:", line)
+        sys.exit(f"something other than {TOP} reaches the voices")
 
 
 main()
