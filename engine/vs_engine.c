@@ -1029,7 +1029,7 @@ VS_CTRL static void kit_defaults(void)
         for (unsigned i = 0; i < 2; ++i) { st.lfo[t][i][1] = 3; st.lfo[t][i][2] = 64; }
     bend_defaults(&st);
     st.slot = 0xff;
-    st.link = VS_LINK_CLOCK | VS_LINK_PATTERN | VS_LINK_MOVES;
+    st.link = VS_LINK_CLOCK | VS_LINK_PATTERN;        /* CUdGEL's punch-ins only if asked for: they blur the patterns */
     for (unsigned q = 0; q < VS_PATTERNS; ++q)
         for (unsigned i = 0; i < VS_LOCKS; ++i) st.lock[q][i].step = 0xff;
     kit_all(&st);
@@ -1302,7 +1302,7 @@ VS_CTRL unsigned vs_clock_tempo(void)
     uint32_t len = clk_len, q = clk_n == CLK_N && len ? 451584000u / len : 0;
     return q >= 40u * 16u && q <= 250u * 16u ? q : 0;
 }
-VS_AUDIO_CODE static void clock_follow(unsigned frames)
+VS_RARE void clock_follow(unsigned frames)
 {
     clk_now += frames << 8;
     if (clk_idle < (1u << 30)) clk_idle += frames;
@@ -1428,18 +1428,33 @@ VS_RARE void voice_trigger(unsigned t, unsigned vel, int accent_step, unsigned n
 
 VS_AUDIO_CODE int vs_bend_level(unsigned ext) { const int k = (int)(ext >> 5 & 7u); return k < 4 ? k : 3 - k; }
 VS_AUDIO_CODE int vs_bend_semis(unsigned t, int l) { const int r = st.bend[t][0], a = l < 0 ? -l : l, b = a > 2 || a > r ? r : a; return l < 0 ? -b : b; }
-/* The pitch slides to where the hand, else this step, wants it, plus the wheel */
-VS_SHARED void bend_run(unsigned t, unsigned n)
+/* a bend, as a factor */
+VS_RARE void bend_factor(unsigned t)
 {
-    const int hand = bend_hand[t] * 3, v = st.bend[t][1];
-    const int32_t to = vs_bend_semis(t, hand ? hand : running ? bend_step[t] : 0) * 65536 + bend_midi[t] * st.bend[t][0] * 8;
-    int32_t b = bend_q16[t], diff = to - b;
-    b = iabs(diff) < 2000 ? to : b + diff * (int32_t)n / (200 + v * v * 3);    /* 5 ms to a second */
-    bend_q16[t] = b;
+    int32_t b = bend_q16[t];
     if (!b) { bend_mul[t] = 0; return; }
     b = clampi32(b + (36 << 16), 0, (72 << 16) - 1);
     const unsigned s = (unsigned)b >> 16, o = s / 12u, k = s % 12u; const uint32_t lo = semi_q15[k], hi = k < 11u ? semi_q15[k + 1u] : 65536u;
     bend_mul[t] = (lo + ((hi - lo) * (((uint32_t)b & 0xffffu) >> 1) >> 15)) << o;
+}
+/* The pitch slides to where the hand, else this step, wants it, plus the wheel.
+ * WAIL winds it up an octave, evenly over 32 steps, and drops it from there. */
+static int32_t wail_deep; static uint8_t wail_drop[VS_TRACKS];
+VS_RARE void bend_run(unsigned t, unsigned n)
+{
+    if (perf_mask >> (VS_PERF_WAIL_AT + t) & 1u) {
+        if (bend_q16[t] < 12 << 16) bend_q16[t] += (int32_t)(n * (24576u << 8) / m.step_q8);
+        wail_drop[t] = 1;
+        wail_deep = clampi32(bend_q16[t], 0, 12 << 16) * 12;    /* how much of the mix goes under: over half, at the top */
+        bend_factor(t); return;
+    }
+    const int hand = bend_hand[t] * 3, v = wail_drop[t] ? 10 : st.bend[t][1];
+    const int32_t to = vs_bend_semis(t, hand ? hand : running ? bend_step[t] : 0) * 65536 + bend_midi[t] * st.bend[t][0] * 8;
+    int32_t b = bend_q16[t], diff = to - b;
+    if (iabs(diff) < 2000) wail_drop[t] = 0;
+    b = iabs(diff) < 2000 ? to : b + diff * (int32_t)n / (200 + v * v * 3);    /* 5 ms to a second */
+    bend_q16[t] = b;
+    bend_factor(t);
 }
 /* a voice's pitch over this run: its glide, bent */
 VS_SHARED uint32_t pitch_run(unsigned t, struct vs_voice *v, const struct vs_coef *c)
@@ -1516,7 +1531,7 @@ VS_RARE void step_tick(void)
         int n = (int)((s >> 2) & 3u) + 1;
         if (lock_buf[t] >= 0 && lock_tick[t] == tick && lock_pat[t] == st.current)
             next_coef = &lock_coef[lock_buf[t]];
-        voice_trigger(t, vel, acc, s >> 4, n > 1 ? 1u : (x & 31u) + 1u, x >> 5);
+        voice_trigger(t, vel, acc, s >> 4, n > 1 ? 1u : perf_mask >> (VS_PERF_WAIL_AT + t) & 1u ? VS_LEN_HOLD + 1u : (x & 31u) + 1u, x >> 5);   /* WAIL lets no note go */
         struct vs_voice *v = &voice[t];
         if (n > 1) {
             v->ratchet_left = n - 1;
@@ -2059,11 +2074,11 @@ VS_SHARED void tank_run(unsigned len, unsigned perf)
 VS_SHARED void fx_run(int32_t *out, unsigned len, unsigned perf)
 {
     /* DROWN: the whole mix goes under. The dry sound sinks away as it does. */
-    {   const int32_t to = perf & VS_PERF_DROWN ? Q24 : 0;
+    {   const int32_t to = perf & VS_PERF_DROWN ? Q24 : perf & VS_PERF_WAIL ? wail_deep : 0;
         if (to || drown) {
-            int32_t d = drown; const int32_t dd = to ? Q24 / 2048 : -(Q24 / 4096);
+            int32_t d = drown; const int up = d < to; const int32_t dd = up ? Q24 / 2048 : -(Q24 / 4096), lo = up ? 0 : to, hi = up ? to : Q24;
             for (unsigned i = 0; i < len; ++i) {
-                d = clampi32(d + dd, 0, Q24);
+                d = clampi32(d + dd, lo, hi);
                 bus_vrb[i] += MULQ((bus_l[i] >> 1) + (bus_r[i] >> 1), d, 24);
                 const int32_t g = Q24 - MULQ(d, K_Q24(0.8), 24);
                 bus_l[i] = MULQ(bus_l[i], g, 24); bus_r[i] = MULQ(bus_r[i], g, 24);
@@ -2172,7 +2187,8 @@ VS_AUDIO_CODE void vs_render(int32_t *out, unsigned frames)
     if (link_seq != link_seen_seq) { link_seen_seq = link_seq; link_idle = 0; } else if (link_idle < (1u << 30)) link_idle += frames;
     if (kick_idle < (1u << 30)) kick_idle += frames;
     if (link_idle > 2u * VS_SR) link_mask = 0;              /* the cable is gone: so are its held moves */
-    const unsigned perf = perf_mask | link_mask | (running ? lane_now & 7u : 0u);
+    unsigned perf = perf_mask | link_mask | (running ? lane_now & 7u : 0u);
+    if (perf & VS_PERF_WAIL) perf |= VS_PERF_BLOOM;
     for (unsigned t = 0; t < VS_TRACKS; ++t) act_peak[t] = 0;
 
     for (unsigned n = 0; n < frames; ) {

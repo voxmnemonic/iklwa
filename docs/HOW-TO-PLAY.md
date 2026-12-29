@@ -28,7 +28,7 @@ themselves, or press any key to skip to the grid. Then press **PLAY**. The first
 | **SEQ, ENV, FX, GLO, LFO, ARP, SCL, EDIT, SAVE, HOME** | Open the pages below. A quick tap opens a page; holding the button while you press a key does something else |
 
 **The lights:** every button is lit, so you can find them in the dark, and the one in use goes dark. That is the page you are on,
-REC while it records and EDIT while KEYS is on. PLAY is the other way round: dark until you press it, lit while it runs. The white
+and EDIT while KEYS is on. PLAY and REC are the other way round: dark until you press them, lit while they are on. The white
 keys light for the steps that play, and a black key for the track you picked.
 
 ## The stock projects
@@ -218,9 +218,16 @@ Hold these for as long as you want them:
 | Black 10 | **ENTOMB:** the tail freezes |
 | Black 11 | **DROWN:** the whole mix goes into the TANK |
 | LFO | **DESCENT:** the tail falls by octaves |
+| **FX**, then a track's **black key** | **WAIL:** that track climbs, and the TANK swells with it. You can let go of FX and keep holding the black key |
 
 While one is held, its name sits in the top bar and the rest of the page stays readable. On HOME she reacts to it, with the
 name across the middle.
+
+**WAIL** is a riser for before a drop, and it works stopped too. The track starts on its root and never lets go of a note. If its
+pattern is playing, the pattern climbs with it. It rises an octave in two bars, whatever the tempo, and waits at the top. More
+and more of the whole mix sinks into the TANK, and the tail feeds itself. Let go and it all drops back at once, onto a hard hit
+on the root, so let go on the beat. It is made for LEAD (FX + black key 2), but BASS and DRONE do it as well, together if you like.
+The filter stays where you set it, so a dark LEAD climbs dark. WAIL is not recorded, and is not in the punch-in lane.
 
 **The punch-in lane:** tap **SEQ** on the grid to sequence BLOOM, ENTOMB and DROWN, one bar of each per pattern. Black keys
 9-11 pick the row, white keys set its steps. Tap SEQ again for the bends, and once more to go back.
@@ -295,7 +302,12 @@ pattern changes, and its kick for the duck. It has the same buttons and pages as
 CUdGEL v1.5.0 and newer lead IKLwA over Bluetooth, without a cable. Switch both on and disconnect IKLwA from any phone or
 computer. On CUdGEL, hold EDIT and press GLO, wait for LINKED (it can take half a minute), then press PLAY there.
 
-On the LINK page **K1-K4** choose what to follow: its clock and transport, its patterns, which drum ducks, its held moves.
+On the LINK page **K1-K4** choose what to follow: its clock and transport, its patterns, which drum ducks, its punch-ins.
+
+**PUNCH-IN** (K4) decides whether CUdGEL's punch-ins, held or in its punch-in lane, also play BLOOM, ENTOMB, DROWN and DESCENT
+here. **OWN** keeps them on the drums, which leaves the synth's patterns easier to hear. **SHARED** hits both boxes at once. A new
+project starts on OWN. The choice belongs to the project: press SAVE to keep it.
+
 While a clock comes in, the bottom line shows its wobble: how far off its pulses come, in milliseconds. Over Bluetooth 5 to 20 is
 normal. The steps even it out.
 
