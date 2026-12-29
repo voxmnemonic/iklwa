@@ -83,6 +83,7 @@ struct pcm {
     _Atomic int st, stop;
     int fd, card, capture, kind, out, fmt, rate, room, lead, lane, going; unsigned xruns, block;   /* block: of 192 frames, HDMI's */
     int64_t since;
+    float peak;                                   /* the loudest that came in, for the log */
     struct rs rs;
 };
 static struct pcm pcms[8];
@@ -103,7 +104,7 @@ static int pcm_setup(struct pcm *p, int fmt, int rate)
     struct snd_interval *v = hw_iv(&h, SNDRV_PCM_HW_PARAM_CHANNELS); v->min = v->max = 2; v->integer = 1;
     v = hw_iv(&h, SNDRV_PCM_HW_PARAM_RATE); v->min = v->max = (unsigned)rate; v->integer = 1;
     hw_iv(&h, SNDRV_PCM_HW_PARAM_PERIOD_SIZE)->min = (unsigned)rate / 200;          /* the kernel takes the smallest from here */
-    hw_iv(&h, SNDRV_PCM_HW_PARAM_BUFFER_SIZE)->max = (unsigned)rate / 4;            /* and the biggest up to here */
+    hw_iv(&h, SNDRV_PCM_HW_PARAM_BUFFER_SIZE)->max = (unsigned)rate / 2;            /* and the biggest up to here */
     if (ioctl(p->fd, SNDRV_PCM_IOCTL_HW_PARAMS, &h)) return -1;
     p->fmt = fmt; p->rate = rate; p->room = (int)hw_iv(&h, SNDRV_PCM_HW_PARAM_BUFFER_SIZE)->min;
     struct snd_pcm_sw_params s = { .proto = SNDRV_PCM_VERSION, .period_step = 1, .avail_min = 1, .start_threshold = 0x7fffffff, .stop_threshold = (unsigned)p->room };
@@ -161,6 +162,7 @@ static void in_read(struct pcm *p)
             if (p->fmt == SNDRV_PCM_FORMAT_S24_3LE) { f[i][c] = (float)(int32_t)((uint32_t)q[0] << 8 | (uint32_t)q[1] << 16 | (uint32_t)q[2] << 24) * 0x1p-31f; q += 3; }
             else { f[i][c] = (float)(int16_t)(q[0] | q[1] << 8) * 0x1p-15f; q += 2; }
         }
+        for (int i = 0; i < n; ++i) p->peak = fmaxf(p->peak, fmaxf(fabsf(f[i][0]), fabsf(f[i][1])));
         rs_push(&p->rs, (const float (*)[2])f, n);
         if (n < COUNT(b)) return;
     }
@@ -201,7 +203,8 @@ static void out_tick(struct pcm *p, const float (*mix)[2], int n)
     if (ioctl(p->fd, SNDRV_PCM_IOCTL_STATUS, &s)) { pcm_dead(p, strerror(errno)); return; }
     if (p->going && s.state != SNDRV_PCM_STATE_RUNNING) {
         if (s.state != SNDRV_PCM_STATE_XRUN) { pcm_dead(p, "it was taken away"); return; }
-        ++p->xruns; if (p->lead < p->rate / 12) p->lead += p->rate / 200;       /* it needs more in hand */
+        ++p->xruns;                               /* it needs more in hand. The Pi 3's jack takes a lot at once when it starts */
+        p->lead += p->lead / 2; if (p->lead > p->room * 3 / 4) p->lead = p->room * 3 / 4;
         p->going = 0;
     }
     if (!p->going) {
@@ -331,7 +334,7 @@ static void *keeper_thread(void *none)
             mixer_set(ctl); close(ctl);
             snprintf(path, sizeof path, "/dev/snd/pcmC%dD0%c", c, box ? 'c' : 'p');
             p->fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
-            p->card = c; p->capture = box; p->out = box ? O_USB : kind; p->lane = -1; p->going = 0; p->xruns = 0; p->since = t; p->block = 0;
+            p->card = c; p->capture = box; p->out = box ? O_USB : kind; p->lane = -1; p->going = 0; p->xruns = 0; p->peak = 0; p->since = t; p->block = 0;
             int ok = 0;
             if (p->fd >= 0) {
                 static const int FMT[] = { SNDRV_PCM_FORMAT_S24_3LE, SNDRV_PCM_FORMAT_S16_LE }, RATE[2][2] = { { 48000, 44100 }, { 44100, 48000 } };
@@ -347,7 +350,7 @@ static void *keeper_thread(void *none)
             /* a tick is 5 ms, and so are the pieces that come and go: 18 ms in hand rides that out */
             if (box) rs_start(&p->rs, (double)p->rate / FS, 800);
             else rs_start(&p->rs, (double)FS / p->rate, p->out == O_JACK ? 1600 : 800);
-            p->lead = p->rate * (p->out == O_JACK ? 40 : 15) / 1000;
+            p->lead = p->rate * (p->out == O_JACK ? 60 : 15) / 1000;
             if (p->lead > p->room / 2) p->lead = p->room / 2;
             fails[c] = 0; atomic_store(&p->stop, 0); atomic_store(&p->st, P_READY);
         }
@@ -356,6 +359,8 @@ static void *keeper_thread(void *none)
             for (int i = 0; i < COUNT(pcms); ++i) if (atomic_load(&pcms[i].st) == P_READY) {
                 const struct pcm *p = &pcms[i];
                 say("sound card %d: %.0f frames a second, clock off by %.0f ppm, %u gaps, ran dry %u times", p->card, (double)p->rs.w * 1000 / (double)(t - p->since + 1), p->rs.trim * 1e6, p->xruns, p->rs.dry);
+                if (p->capture) say("   the loudest it sent: %.0f dB%s", 20 * log10(p->peak + 1e-7), p->peak < 1e-4f ? ", silence: is its volume knob up?" : "");
+                else say("   %d ms kept in hand", p->lead * 1000 / p->rate);
             }
         }
         usleep(500000);

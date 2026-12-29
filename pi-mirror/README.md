@@ -38,6 +38,11 @@ The Pi plays both together, in stereo, on every output it has:
 - **A Pi 3's headphone jack.** A Pi 5 has none.
 - **A USB sound adapter**, on either Pi.
 
+All of this starts by itself, with no keyboard. The headphone jack is a little behind the FM-1s, 60 ms or more; a USB sound adapter is quicker.
+
+To silence an FM-1's own speaker, put a plug in its headphone jack (headphones, or a bare 3.5 mm plug or adapter) and leave the
+volume knob up. Its sound still goes to the Pi.
+
 Put a **USB stick** (FAT32 or exFAT) in the Pi and it records by itself, about 3 seconds after the FM-1s are there. The TV says RECORDING.
 Each FM-1 gets a file of its own, `FM1-recordings/take-001-CUdGEL.wav` and `take-001-IKLwA.wav`: 48 kHz, 24 bits, the same start
 and in step to the end, so a video editor can line them up as one. Pull the stick or the plug at any time; that costs the last
