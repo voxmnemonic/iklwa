@@ -1029,7 +1029,11 @@ static void spear(int t, int x, int off, uint8_t c, uint8_t b, uint32_t now)
         const int hw = j < 34 ? j * (76 - j) / 145 : (L - j) * 9 / 16 + 1;
         if (off) { vs_gfx_pixel(cx - hw, y + j, c); vs_gfx_pixel(cx + hw, y + j, c); continue; }
         vs_gfx_hline(cx - hw, y + j, 2 * hw + 1, c);
-        if (j < fill) for (int i = 1 - hw; i < hw; ++i) if (i > 0 ? (i * 2 + j) % 7 : (i + j) & 1) vs_gfx_pixel(cx + i, y + j, b);
+        uint8_t *const p = &vs_fb[(y + j) * VS_STRIDE];    /* the empty part, straight into the row: c turned to b */
+        if (j < fill) for (int i = 1 - hw, m = (j + 2) % 7; i < hw; ++i) {
+            if (i > 0 ? m : (i + j) & 1) p[(cx + i) >> 3] ^= (uint8_t)(1u << ((cx + i) & 7));
+            if (i > 0 && (m += 2) > 6) m -= 7;
+        }
         vs_gfx_pixel(cx, y + j, j < fill ? c : b);
     }
     if (off) { for (int j = y + L; j < MIX_Y; j += 3) vs_gfx_pixel(cx, j, c); return; }
@@ -1047,11 +1051,10 @@ static void draw_mixer(uint32_t now)
 {
     const struct vs_state *s = vs_state(); const int sel = ui.mix_cur; char b[8];
     top("MIXER  K1 PICK K2 SET", now);
-    vs_gfx_rect(0, 18, VS_W, 30, INK);
+    vs_gfx_rect(0, 18, VS_W, 30, INK);           /* no specks in this one: a still band is a faster screen */
     vs_gfx_text_bold(6, 22, mix_name(sel), BG, 3);
     if (sel < VS_TRACKS && (s->mute >> sel & 1)) vs_gfx_text_bold(112, 25, "MUTED", BG, 2);
     sint(b, mix_level(sel), 1); bold_right(VS_W - 6, 22, b, BG, 3);
-    banner_rot(18, 48, VS_W);
     for (int t = 0; t < MIX_N; ++t) {
         const int x = t * MIX_W, on = t == sel, off = t < VS_TRACKS && (s->mute >> t & 1);
         if (on) vs_gfx_rect(x, 49, MIX_W, MIX_Y - 48, INK);
