@@ -5,10 +5,8 @@
 /* Built for size: this unit is otherwise -O2 (Build.ps1), which only the LCD's rows need */
 #if defined(__clang__)
 #define SMALL __attribute__((minsize, noinline))
-#define VS_NO_UNROLL _Pragma("clang loop unroll(disable)")
 #else
 #define SMALL
-#define VS_NO_UNROLL
 #endif
 
 uint8_t vs_fb[VS_STRIDE * VS_H] __attribute__((aligned(4)));
@@ -155,19 +153,6 @@ static int shown(int y, int x)
 void vs_gfx_row_rgb565(int y, uint16_t *out)
 {
     for (int x = 0; x < VS_W; ++x) out[x] = !shown(y, x) ? 0 : x + y * 4 < vs_crt_state.blue ? 5 << 11 | 27 << 5 | 31 : 214 >> 3 << 11 | 6 >> 3;
-}
-
-/* The same as 0 and 1, a byte a pixel, each one XOR the pixel above it (above = 0: as it is). For the mirror. */
-void vs_gfx_row_diff(int y, int above, uint8_t *out)
-{
-    const uint8_t *p = &vs_fb[y * VS_STRIDE], *q = above ? p - VS_STRIDE : 0;
-    VS_NO_UNROLL
-    for (int x = 0; x < VS_W; ++x) {
-        int sx = x - vs_crt_state.shake;
-        if (sx < 0) sx = 0;
-        if (sx >= VS_W) sx = VS_W - 1;
-        out[x] = (uint8_t)((q ? p[sx >> 3] ^ q[sx >> 3] : p[sx >> 3] ^ -vs_crt_state.invert) >> (sx & 7) & 1);
-    }
 }
 
 #if !defined(__GCC_PI32V2__)   /* host and browser only */

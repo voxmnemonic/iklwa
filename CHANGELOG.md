@@ -2,13 +2,17 @@
 
 ## Unreleased
 
+## v1.3.0
+
 - **Held notes stay held when you record them.** With KEYS, REC and PLAY on, a BASS or LEAD note is now recorded as long as you hold
   the key. Before, every one became a single step, however long you held it. DRONE notes still hold until the next one.
 - Fixed: recorded notes landed one step late, which also cut off the note you were holding. They now land on the step you played.
-- **The screen on a TV or computer:** plugged in over USB, IKLwA can show its screen on the Raspberry Pi stage mirror. It sends
-  nothing until the Pi asks.
-- The colored stripes at start-up are gone, to make room.
-- Notes already in your projects stay as they are. Projects and sounds are saved as before.
+- **Long notes show on every set of 16 steps** they run through. Before, the grid went black after the set they started on.
+- **Hold a step to see how long its note is,** at the top right. Turn the main encoder while you hold it to change the length.
+- The colored stripes at start-up and the last unused stock voice are gone, to make room.
+- **Easier to find your way in the dark:** every button is now lit, and the one in use goes dark: the page you are on, REC while it
+  records, EDIT while KEYS is on. PLAY is the other way round: dark until you press it, lit while it runs. The white and black keys light as before.
+- Notes already in your projects stay as they are. Projects and sounds are saved as in v1.1.0 and v1.2.0, so you can go back and forth.
 
 ## v1.2.0
 

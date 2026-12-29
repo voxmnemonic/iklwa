@@ -27,6 +27,10 @@ themselves, or press any key to skip to the grid. Then press **PLAY**. The first
 | **K1-K4** | The four knobs. The screen labels what each one changes, and when you turn one the bottom line says what it does. Turn one quickly and it moves further |
 | **SEQ, ENV, FX, GLO, LFO, ARP, SCL, EDIT, SAVE, HOME** | Open the pages below. A quick tap opens a page; holding the button while you press a key does something else |
 
+**The lights:** every button is lit, so you can find them in the dark, and the one in use goes dark. That is the page you are on,
+REC while it records and EDIT while KEYS is on. PLAY is the other way round: dark until you press it, lit while it runs. The white
+keys light for the steps that play, and a black key for the track you picked.
+
 ## The stock projects
 
 | | Project | What it is | Patterns |
@@ -59,7 +63,8 @@ The knobs shape the track from here: **K1** drive, **K2** cutoff, **K3** decay (
 
 - **Step on or off:** tap its white key. A new DRONE step holds until the next one.
 - **Note:** hold the step and turn K4.
-- **Note length:** hold the step and turn the main encoder: 1 to 31 steps, or HELD until the next note.
+- **Note length:** hold the step the note starts on. The top right shows its length. Turn the main encoder to change it: 1 to 31
+  steps, or HELD until the next note.
 - **Lock a sound to one step:** hold the step and turn a knob. On the grid, K1-K3 lock drive, cutoff and decay. On an ENV
   page, K1-K4 lock that page's settings. Each pattern holds 16 locks. Hold EDIT and tap a step to clear its locks.
 - **Bend:** hold the step and tap OCT+ or OCT- (see [Pitch bends](#pitch-bends)).
@@ -311,7 +316,6 @@ also at the bottom of the grid and the other pages. If he falls silent, she says
 | Channels 1-3, pitch bend | Bends that track, as far as its RANGE |
 | Channel 10, notes 36-43 | Eight drums that duck the sound; they make no sound here. 36 is the kick |
 | Channel 10, CC 102-105 | Hold BLOOM, ENTOMB, DROWN, DESCENT (64 and up is held) |
-| Channel 10, CC 109 | Over USB: 2 starts sending the screen, 1 every second keeps it going, 0 stops it |
 | Channel 10, CC 107 | Answers with CC 108 and the same value, so the other end knows it is IKLwA |
 
 ---

@@ -23,7 +23,8 @@ int fm1_flash_write(uint32_t o, const void *d, size_t n)
 /* panel/LCD stubs */
 void fm1_controls_init(void) {}
 void fm1_controls_read(struct fm1_controls *c) { memset(c, 0, sizeof *c); }
-void fm1_led_set(unsigned k, int on) { (void)k; (void)on; }
+static uint8_t lamp[41];
+void fm1_led_set(unsigned k, int on) { lamp[k] = (uint8_t)on; }
 void fm1_screen_init(void) {}
 int fm1_screen_pending(void);
 void fm1_screen_fill(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
@@ -34,7 +35,6 @@ uint32_t fm1_millis(void) { return host_ms += 50; }
 void fm1_audio_stats_read(struct fm1_audio_stats *s) { memset(s, 0, sizeof *s); }
 static uint8_t said[3]; static int sent;
 int fm1_midi_send(const uint8_t *m, size_t n) { memcpy(said, m, n < 3 ? n : 3); ++sent; return 0; }
-int fm1_midi_send_port(unsigned p, const uint8_t *m, size_t n) { (void)p; (void)m; (void)n; return -1; }
 /* Bluetooth API: only referenced (SDK link contract), never called here */
 int fm1_ble_set_role(enum fm1_ble_role r) { (void)r; return 0; }
 int fm1_ble_scan(void) { return 0; }
@@ -234,7 +234,15 @@ int main(void)
     MSG(0xc9, 6); CHECK(st->current == 6, "PATTERN: FOLLOW");
     MSG(0x92, 45, 100); vs_render(buf, 128); CHECK(vs_track_hits(0) + vs_track_hits(1) + vs_track_hits(2) == h0 + 1, "channel 3 plays the DRONE");
     MSG(0x82, 45, 0);
+    memset(lamp, 7, sizeof lamp);
     groove_screen_control(); groove_screen_control();
+    {   /* for dark rooms: a button is lit unless it is the active one; PLAY and the note keys light as they are */
+        for (int run = 0; run < 2; ++run) {
+            if (run) { vs_transport(1); vs_render(buf, 128); groove_screen_control(); }
+            uint8_t on[41]; vs_ui_leds(on);
+            CHECK(lamp[VS_B_PLAY] == run, "PLAY is not lit just while it runs");
+            for (int i = 0; i < 41; ++i) CHECK(lamp[i] == (i < 14 && i != VS_B_PLAY ? !on[i] : on[i]), "the button lights are wrong"); }
+        vs_transport(0); }
     printf("flash, project slots + MIDI glue: all checks passed (state %zu bytes, slot %u bytes)\n",
            sizeof(struct vs_state), (unsigned)VS_SLOT_BYTES);
     return 0;
