@@ -424,11 +424,16 @@ static void held_cell(int x, int y, int t, int note, int shape, int wrapped, int
         stack_lines(x0, y, lw, note, shape);
     } else { vs_gfx_rect(x0, y, w, 34, INK); vs_gfx_rect(x0, y + 27 - note * 22 / 15, lw, 2, BG); }
 }
-static int covered(const struct vs_pattern *p, int t, int st)   /* an earlier note is still held here */
+/* The step whose note is still held at step st, on whichever 16 it started, or -1; *end: the last step it is held on */
+static int held_from(const struct vs_pattern *p, int t, int st, int *end)
 {
-    for (int k = 1; k <= st; ++k)
-        if (p->steps[t][st - k] & VS_STEP_ON) { int l = p->ext[t][st - k] & 31; return l == 31 || k <= l; }
-    return 0;
+    for (int k = st; --k >= 0; )
+        if (p->steps[t][k] & VS_STEP_ON) {
+            const int l = p->ext[t][k] & 31;
+            *end = l == 31 ? VS_MAX_STEPS : k + l;
+            return st <= *end ? k : -1;
+        }
+    return -1;
 }
 static void draw_seq(uint32_t now)
 {
@@ -455,7 +460,12 @@ static void draw_seq(uint32_t now)
     vs_gfx_text_bold(4, 24, n, hit ? BG : INK, 4);
     vs_gfx_text_bold(36, 24, vs_track_name((unsigned)t), hit ? BG : INK, 4);
     if (hit) banner_rot(18, 58, nw);
-    if (ui.solo >> t & 1u) chip(VS_W - 4 - vs_gfx_text_bold_width("SOLO", 2) - 6, 26, "SOLO", 1, 2);
+    if (ui.hold_key >= 0) {                                  /* a step held: how long its note is */
+        const int l = (p->ext[ui.hold_track][ui.hold_step] & 31) + 1;
+        if (l > 31) scopy(b, "HELD", sizeof b); else sint(b, l, 1);
+        bold_right(VS_W - 4, 20, "LENGTH", INK, 1);
+        chip(VS_W - 4 - vs_gfx_text_bold_width(b, 2) - 6, 33, b, 1, 2);
+    } else if (ui.solo >> t & 1u) chip(VS_W - 4 - vs_gfx_text_bold_width("SOLO", 2) - 6, 26, "SOLO", 1, 2);
     else if (muted) chip(VS_W - 4 - vs_gfx_text_bold_width("MUTED", 2) - 6, 26, "MUTED", 1, 2);
     else {
         scopy(b, "TRACK ", sizeof b); sint(n, t + 1, 1); scat(b, n, sizeof b); scat(b, "/3", sizeof b);
@@ -477,34 +487,26 @@ static void draw_seq(uint32_t now)
         if ((i & 3) == 0) { sint(n, st + 1, 1); vs_gfx_text(x, y + ch + 8, n, INK, 1); }
         if (st >= len) { vs_gfx_rect(x + cw / 2 - 2, y + ch / 2 - 2, 4, 4, INK); continue; }
         uint8_t v = p->steps[t][st];
-        if (!(v & VS_STEP_ON) && covered(p, t, st)) goto marks;
+        int end = 0, from = held_from(p, t, st, &end);
         if (v & VS_STEP_ON) {
-            int l = (p->ext[t][st] & 31) + 1, note = v >> 4;
-            if (l > 31) l = VS_MAX_STEPS;
-            for (int k = 1; k < l && st + k < len && k < 64; ++k) {          /* how far it is held */
-                int n2 = st + k;
-                if (p->steps[t][n2] & VS_STEP_ON) break;
-                if (n2 < ui.step_page * 16 || n2 >= ui.step_page * 16 + 16) continue;
-                held_cell(6 + (n2 & 7) * 29, 72 + ((n2 & 15) >> 3) * 58, t, note, p->ext[t][st] >> 5, (n2 & 7) == 0,
-                          k == l - 1 || n2 == len - 1 || (n2 & 7) == 7 || (p->steps[t][n2 + 1] & VS_STEP_ON));
-            }
-            note_cell(x, y, t, note, p->ext[t][st] >> 5);
+            note_cell(x, y, t, v >> 4, p->ext[t][st] >> 5);
             int r = (int)((v >> 2) & 3u);
             for (int k = 0; k < r; ++k) vs_gfx_rect(x + 4, y + 6 + k * 6, cw - 8, 2, BG);          /* ratchets */
             if (locked >> st & 1u) vs_gfx_rect(x + 3, y + ch - 7, 4, 4, BG);                        /* locks */
             if (v & VS_STEP_ACCENT) vs_gfx_rect(x, y - 6, cw, 3, INK);
-        } else {
-            frame2(x, y, cw, ch, INK);
-        }
-    marks:
+        } else if (from >= 0) {
+            held_cell(x, y, t, p->steps[t][from] >> 4, p->ext[t][from] >> 5, (i & 7) == 0,
+                      st == end || st == len - 1 || (i & 7) == 7 || (p->steps[t][st + 1] & VS_STEP_ON));
+        } else frame2(x, y, cw, ch, INK);
         if (t != VS_DRONE_T && (p->ext[t][st] >> 5)) {                                              /* a bend: which way, and how far */
             const int bl = vs_bend_level(p->ext[t][st]) * 4;
-            thick(x + 5, y + 16 + bl / 2, x + 20, y + 16 - bl / 2, (v & VS_STEP_ON) || covered(p, t, st) ? BG : INK);
+            thick(x + 5, y + 16 + bl / 2, x + 20, y + 16 - bl / 2, (v & VS_STEP_ON) || from >= 0 ? BG : INK);
         }
         if (vs_running() && (int)pos == st) vs_gfx_rect(x + cw / 2 - 6, y + ch + 3, 13, 3, INK);   /* playhead */
-        if (ui.hold_key >= 0 && ui.hold_track == t && ui.hold_step == st) {                       /* the held step */
-            vs_gfx_frame(x - 3, y - 3, cw + 6, ch + 6, INK); vs_gfx_frame(x - 2, y - 2, cw + 4, ch + 4, INK);
-        }
+    }
+    if (ui.hold_key >= 0 && ui.hold_track == t) {                                                  /* the held step */
+        const int x = 3 + (ui.hold_key & 7) * 29, y = 69 + (ui.hold_key >> 3) * 58;
+        vs_gfx_frame(x, y, cw + 6, ch + 6, INK); vs_gfx_frame(x + 1, y + 1, cw + 4, ch + 4, INK);
     }
     if (vs_running()) { vs_gfx_text(4, 191, "KICK", INK, 1); duck_lane(34, 185, 200); }
     else her_words(6, 187, 10, 2, 37, INK, now);              /* she speaks when it is quiet */
@@ -969,9 +971,6 @@ static void knob_card(uint32_t now)
     if (held) {
         char b[20], nb[4]; scopy(b, k == 3 ? "STEP " : "LOCK STEP ", sizeof b); sint(nb, ui.hold_step + 1, 2); scat(b, nb, sizeof b);
         vs_gfx_text_bold(26, y0 + 10, b, BG, 1);
-        {   int l = (pat()->ext[t][ui.hold_step] & 31) + 1;
-            if (l > 31) scopy(b, "HELD", sizeof b); else { scopy(b, "LENGTH ", sizeof b); sint(nb, l, 1); scat(b, nb, sizeof b); }
-            bold_right(214, y0 + 10, b, BG, 1); }
         vs_gfx_text_bold(26, y0 + 24, label, BG, 2);
         bold_right(214, y0 + 20, value, BG, vs_gfx_text_bold_width(value, 4) < 100 ? 4 : 3);
     } else {

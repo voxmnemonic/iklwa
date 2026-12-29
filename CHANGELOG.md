@@ -5,6 +5,8 @@
 - **Held notes stay held when you record them.** With KEYS, REC and PLAY on, a BASS or LEAD note is now recorded as long as you hold
   the key. Before, every one became a single step, however long you held it. DRONE notes still hold until the next one.
 - Fixed: recorded notes landed one step late, which also cut off the note you were holding. They now land on the step you played.
+- **Long notes show on every set of 16 steps** they run through. Before, the grid went black after the set they started on.
+- **Hold a step to see how long its note is,** at the top right. Turn the main encoder while you hold it to change the length.
 - **The screen on a TV or computer:** plugged in over USB, IKLwA can show its screen on the Raspberry Pi stage mirror. It sends
   nothing until the Pi asks.
 - The colored stripes at start-up are gone, to make room.

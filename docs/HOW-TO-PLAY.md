@@ -59,7 +59,8 @@ The knobs shape the track from here: **K1** drive, **K2** cutoff, **K3** decay (
 
 - **Step on or off:** tap its white key. A new DRONE step holds until the next one.
 - **Note:** hold the step and turn K4.
-- **Note length:** hold the step and turn the main encoder: 1 to 31 steps, or HELD until the next note.
+- **Note length:** hold the step the note starts on. The top right shows its length. Turn the main encoder to change it: 1 to 31
+  steps, or HELD until the next note.
 - **Lock a sound to one step:** hold the step and turn a knob. On the grid, K1-K3 lock drive, cutoff and decay. On an ENV
   page, K1-K4 lock that page's settings. Each pattern holds 16 locks. Hold EDIT and tap a step to clear its locks.
 - **Bend:** hold the step and tap OCT+ or OCT- (see [Pitch bends](#pitch-bends)).
