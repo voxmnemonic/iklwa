@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Held notes stay held when you record them.** With KEYS, REC and PLAY on, a BASS or LEAD note is now recorded as long as you hold
+  the key. Before, every one became a single step, however long you held it. DRONE notes still hold until the next one.
+- Fixed: recorded notes landed one step late, which also cut off the note you were holding. They now land on the step you played.
+- Notes already in your projects stay as they are. Projects and sounds are saved as before.
+
 ## v1.2.0
 
 - **The stock projects are at the top of FILES,** as S1 to S5, above your 16 slots. They are always there: a save can no longer

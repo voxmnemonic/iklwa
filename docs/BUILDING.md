@@ -16,7 +16,7 @@ tools/      assemble_firmware.sh, run_tests.sh, doc_screens.sh, and the checks t
 ## Tests
 
 `tools/run_tests.sh` (Linux, gcc and clang, under a minute; downloads fm1_open on the first run) runs every host check side by
-side: the stock projects, the TANK, the voices, the bends, the built-in sounds, HOME's knobs, the sequencer, the patterns' sounds, the clock, every
+side: the stock projects, the TANK, the voices, the bends, the built-in sounds, HOME's knobs, the sequencer, the patterns' sounds, recording, the clock, every
 screen, saves and MIDI, under ASan/UBSan, and a type-check of the assembled device tree. `tools/run_tests.sh seq clock` runs only
 those two. Each one's output is in `build/logs/`.
 

@@ -1342,7 +1342,6 @@ static volatile unsigned lane_now;
 unsigned vs_lane_now(void) { return running ? lane_now : 0; }
 unsigned vs_perf_now(void) { return perf_mask | link_mask | (vs_lane_now() & 7u); }
 static volatile unsigned hold_mask;                 /* tracks whose key is down */
-void vs_hold(unsigned mask) { hold_mask = mask; }
 VS_CTRL void vs_pattern_select(unsigned i)
 {
     if (i >= VS_PATTERNS) return;
@@ -1356,21 +1355,37 @@ unsigned vs_cut_now(unsigned t) { return (unsigned)voice[t].cut_now >> 16; }
 unsigned vs_track_hits(unsigned t) { return t < VS_TRACKS ? hit_count[t] : 0; }
 unsigned vs_output_peak(void) { return peak_view; }
 
-VS_CTRL void vs_record_hit(unsigned t, unsigned accent) { vs_record_note(t, accent, 0); }
+/* The step whose start is nearest: the one playing until half-way, then the one to come (tick) */
+static __attribute__((noinline)) VS_CTRL uint32_t step_near(void)
+{
+    const uint32_t k = tick;
+    return k && countdown >= current_step_len / 2 ? k - 1u : k;
+}
+static uint8_t *rec_ext, rec_t, rec_max; static uint32_t rec_at;   /* the note being recorded, while its key is down */
 VS_CTRL void vs_record_note(unsigned t, unsigned accent, unsigned note)
 {
     if (t >= VS_TRACKS || !running) return;
     struct vs_pattern *p = &st.pattern[st.current];
-    unsigned len = p->length[t] ? p->length[t] : 16;
-    uint32_t now = tick, target = now;
-    /* Past the half-way point of the current step: belongs to the next one. */
-    if (countdown < current_step_len / 2) {
-        target = now + 1;
-        skip_tick[t] = target; skip_valid[t] = 1;   /* already heard it live */
-    }
-    unsigned pos = (unsigned)(target % len);
+    const unsigned len = p->length[t] ? p->length[t] : 16;
+    const uint32_t at = step_near();
+    skip_tick[t] = at; skip_valid[t] = at == tick;          /* still to come: already heard it live */
+    const unsigned pos = (unsigned)(at % len);
     p->steps[t][pos] = (uint8_t)(VS_STEP_ON | (accent ? VS_STEP_ACCENT : 0) | (note & 15u) << 4);
-    p->ext[t][pos] = t == VS_DRONE_T ? VS_LEN_HOLD : p->ext[t][pos] & 0xe0u;   /* a bend stays */
+    uint8_t *e = &p->ext[t][pos];
+    rec_ext = 0;
+    if (t == VS_DRONE_T) *e = VS_LEN_HOLD;
+    else { *e &= 0xe0u; rec_ext = e; rec_at = at; rec_t = (uint8_t)t; rec_max = (uint8_t)(len > 32 ? 31 : len - 1u); }   /* a bend stays */
+}
+/* The keys down. A recorded note grows for as long as its key is (32 steps: until the next one) */
+VS_CTRL void vs_hold(unsigned mask)
+{
+    hold_mask = mask;
+    if (mask != 1u << rec_t || !running) rec_ext = 0;
+    if (!rec_ext) return;
+    int l = (int)(step_near() - rec_at) - 1;
+    if (l < 0) l = 0;
+    if (l > rec_max) l = rec_max;
+    *rec_ext = (uint8_t)((*rec_ext & 0xe0u) | (unsigned)l);
 }
 
 /* ------------------------------------------------------------------ */

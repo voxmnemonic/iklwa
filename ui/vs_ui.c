@@ -706,7 +706,7 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
             int acc = (held & (1u << VS_B_LFO)) != 0;
             if (acc) ui.lfo_used = 1;
             vs_trigger((unsigned)b, acc ? 127 : 100);
-            if (vs_running()) vs_record_hit((unsigned)b, (unsigned)acc);
+            if (vs_running()) vs_record_note((unsigned)b, (unsigned)acc, 0);
         } else if (ui.view == VIEW_SOUND || ui.view == VIEW_LFO || ui.view == VIEW_CORRUPT || ui.view == VIEW_MIX) {
             vs_trigger((unsigned)b, 100);             /* audition: hear the shaping, stopped or not */
         }

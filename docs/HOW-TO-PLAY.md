@@ -201,8 +201,9 @@ setting stays as it is, so a save keeps what you set.
 
 - **Tap EDIT** for **KEYS:** the white keys play the selected track. **K1** key, **K2** scale, **K3** octave, **K4** track. A
   held key holds the note. Tap EDIT again for the grid with the keyboard still on, and once more to turn it off.
-- **REC** turns on live mode. With PLAY on too, what you play on KEYS is recorded. On the grid, black keys 1-3 play and
-  record the tracks.
+- **REC** turns on live mode. With PLAY on too, what you play on KEYS is recorded, on the nearest step. BASS and LEAD
+  notes are as long as you hold the key, in whole steps: up to once around the track, and from 32 steps on, until the next note.
+  DRONE notes always hold until the next one. On the grid, black keys 1-3 play and record the tracks, one step at a time.
 
 Hold these for as long as you want them:
 
