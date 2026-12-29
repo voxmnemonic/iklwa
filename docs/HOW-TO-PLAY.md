@@ -198,7 +198,11 @@ setting stays as it is, so a save keeps what you set.
 
 ## Mixer (tap ARP)
 
-**K1** picks a track, the chorus, the TANK or the main output, and **K2** sets how loud it is.
+<img src="screens/mixer.png" width="240" alt="The MIXER: a spear each for BASS, LEAD, DRONE, CHOR, TANK and MAIN">
+
+**K1** picks a track, the chorus, the TANK or the main output, and **K2** sets how loud it is, shown at the top.
+The higher the spear stands, the louder. Its blade fills with the sound, CUdGEL's kick drives it into the ground where the duck is on
+(a mark shows where it stood), and a muted track is only a dotted outline.
 
 ## Playing live
 
@@ -278,7 +282,7 @@ want it there next time.
 
 ## Home (HOME)
 
-<img src="screens/home.png" width="240" alt="HOME: She Who Weeps, the three tracks' filter shapes, and the knobs"> <img src="screens/face0.png" width="240" alt="Another of her faces glitching in">
+<img src="screens/home.png" width="240" alt="HOME: She Who Weeps, the three tracks' filter shapes, and the knobs"> <img src="screens/face0.png" width="240" alt="Another of her faces glitching in"> <img src="screens/face5.png" width="240" alt="She speaks to the bluebird on her finger. The bird is blue">
 
 She Who Weeps, and every track's filter. Press HOME again to go back.
 
@@ -287,7 +291,8 @@ filter envelope moves it, and **K4** DUCK>CUT, or on LEAD the filter TYPE. They 
 The three shapes follow the knobs as you turn. While a track sounds, the upright line in its shape shows where the cutoff is at
 that moment, moved by the envelope, LFOs, locks and duck.
 
-Now and then another of her faces glitches through. The harder you push the TANK (REGEN on its FX page, DRIVE and SINK on
+Now and then one of her seven other faces glitches through. In one she speaks to the bluebird, in one she holds up a sigil, and
+those two are blue. The harder you push the TANK (REGEN on its FX page, DRIVE and SINK on
 NODE), the worse she takes it: static in her face, the screen tearing, and her other faces breaking through. During DESCENT the
 scream stays.
 

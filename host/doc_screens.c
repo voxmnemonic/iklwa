@@ -83,7 +83,7 @@ int main(void)
     tap(VS_B_FX); knob(0, 30); knob(0, 10); tick_ms(900); shot("node");
     tap(VS_B_FX); tick_ms(900); shot("duck"); tap(VS_B_FX); tick_ms(900); shot("output");
     tap(VS_B_GLO); tick_ms(700); shot("global"); tap(VS_B_GLO); knob(1, 1); tick_ms(700); shot("link");
-    tap(VS_B_HOME); while (now % 11000u > 1000u) tick_ms(90); vs_link_cue(3); tick_ms(900); shot("talk"); tap(VS_B_GLO); tap(VS_B_GLO); tick_ms(15000);   /* her line */
+    tap(VS_B_HOME); while (now % 13000u > 1000u) tick_ms(90); vs_link_cue(3); tick_ms(900); shot("talk"); tap(VS_B_GLO); tap(VS_B_GLO); tick_ms(15000);   /* her line */
     linked = 0; tick_ms(2600); shot("alone"); linked = 1;
     tap(VS_B_GLO); tick_ms(700); shot("song");
     tap(VS_B_LFO); for (int i = 0; i < 12; ++i) knob(0, 1); knob(1, 1); knob(2, 40); tick_ms(700); shot("lfo"); knob(2, -40); for (int i = 0; i < 12; ++i) knob(0, -1); tap(VS_B_ARP); knob(0, 1); knob(0, 1); knob(0, 1); tick_ms(700); shot("mixer");
@@ -101,10 +101,10 @@ int main(void)
     key(black_keys[9]); key(white_keys[7]); key(white_keys[15]); key(black_keys[10]); key(white_keys[4]); tick_ms(900); shot("punch");
     tap(VS_B_SEQ); key(black_keys[1]); for (int i = 12; i < 14; ++i) key(white_keys[i]); knob(0, -1); key(white_keys[6]); knob(1, 0); in.buttons |= 1u << VS_B_OCT_UP; hold_for(500); tick_ms(1500); shot("bend");
     in.buttons = 0; step(); tap(VS_B_SEQ); in.keys |= 1u << white_keys[4]; step(); tap(VS_B_OCT_UP); shot("bend_step"); in.keys = 0; step();
-    memset(vs_state()->punch, 0, sizeof vs_state()->punch); tap(VS_B_HOME); key(black_keys[0]); knob(1, 30); vs_mparam_set(VS_M_TDRIVE, 40); tick_ms(3300); while (now % 11000u > 8000u || now % 4500u < 600u) tick_ms(90);
+    memset(vs_state()->punch, 0, sizeof vs_state()->punch); tap(VS_B_HOME); key(black_keys[0]); knob(1, 30); vs_mparam_set(VS_M_TDRIVE, 40); tick_ms(3300); while (now % 13000u > 8000u || now % 4500u < 600u) tick_ms(90);
     shot("home"); key(black_keys[1]); knob(3, 1); knob(3, 1); knob(0, -9); shot("home_filter"); tick_ms(2600);
-    for (int i = 0; i < 4; ++i) { while (now % 11000u < 10000u) tick_ms(90); char n[12]; snprintf(n, sizeof n, "face%d", (int)((now / 11000u * 7u + 1u) % 4u)); shot(n); tick_ms(1200); }
-    vs_mparam_set(VS_M_TDRIVE, 127); vs_mparam_set(VS_M_REGEN, 127); vs_mparam_set(VS_M_SINK, 0); hold_for(2700); while (now % 11000u > 3000u) tick_ms(90); shot("rage");
+    for (int i = 0; i < 7; ++i) { while (now % 13000u < 10000u) tick_ms(90); char n[12]; snprintf(n, sizeof n, "face%d", (int)((now / 13000u * 3u + 1u) % 7u)); shot(n); tick_ms(3200); }
+    vs_mparam_set(VS_M_TDRIVE, 127); vs_mparam_set(VS_M_REGEN, 127); vs_mparam_set(VS_M_SINK, 0); hold_for(2700); while (now % 13000u > 3000u) tick_ms(90); shot("rage");
     tap(VS_B_SEQ); tap(VS_B_PLAY); tick_ms(3000); shot("stopped");
     tap(VS_B_SAVE); key(black_keys[1]); for (int i = 0; i < 3; ++i) knob(0, 1);
     key(white_keys[0]); tick_ms(1600); shot("sounds");
