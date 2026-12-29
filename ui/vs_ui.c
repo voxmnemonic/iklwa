@@ -112,6 +112,7 @@ static void sint(char *o, int v, int width)
     o[k] = 0;
 }
 static void scat(char *d, const char *s, int max) { int n = slen(d); scopy(d + n, s, max - n); }
+static void snum(char *d, int v, int width, int max) { char n[12]; sint(n, v, width); scat(d, n, max); }
 
 void vs_ui_notice(const char *text, uint32_t now, uint32_t ms)
 {
@@ -153,13 +154,22 @@ static int mparam_step(int p)
     default: return 1;
     }
 }
+static void track_turn(int d) { ui.track = (ui.track + (d > 0 ? 1 : -1) + VS_TRACKS) % VS_TRACKS; }
 static int snap(int v, int step) { return step > 1 ? (v / step) * step + step / 2 : v; }
+/* a knob: d values on, or one option */
+static int knob_to(int v, int step, int d) { return step > 1 ? snap(v, step) + (d > 0 ? step : -step) : v + d; }
 
+static void pattern_to(int i, uint32_t now)
+{
+    char b[24];
+    vs_pattern_select((unsigned)i);
+    scopy(b, vs_running() ? "QUEUED PATTERN " : "PATTERN ", sizeof b); snum(b, i + 1, 2, sizeof b);
+    vs_ui_notice(b, now, 900);
+}
 /* GLO page and SEQ-page knobs: TEMPO, SWING, LENGTH, PATTERN */
 static void glo_edit(int k, int d, uint32_t now)
 {
     struct vs_state *s = vs_state();
-    char b[24];
     switch (k) {
     case 0: vs_mparam_set(VS_M_TEMPO, s->mparam[VS_M_TEMPO] + d); break;
     case 1: vs_mparam_set(VS_M_SWING, s->mparam[VS_M_SWING] + d); break;
@@ -172,10 +182,7 @@ static void glo_edit(int k, int d, uint32_t now)
         int target = (vs_pattern_pending() != 0xff ? (int)vs_pattern_pending() : s->current) + (d > 0 ? 1 : -1);
         if (target < 0) target = 0;
         if (target >= VS_PATTERNS) target = VS_PATTERNS - 1;
-        vs_pattern_select((unsigned)target);
-        scopy(b, vs_running() ? "QUEUED PATTERN " : "PATTERN ", sizeof b);
-        char n[4]; sint(n, target + 1, 2); scat(b, n, sizeof b);
-        vs_ui_notice(b, now, 900);
+        pattern_to(target, now);
         break;
     }
     }
@@ -183,8 +190,8 @@ static void glo_edit(int k, int d, uint32_t now)
 
 static void bend_text(char *b, int t, int level, int bmax)      /* "+12 ST" */
 {
-    char n[6]; const int s = vs_bend_semis((unsigned)t, level);
-    scopy(b, s > 0 ? "+" : "", bmax); sint(n, s, 1); scat(b, n, bmax); scat(b, " ST", bmax);
+    const int s = vs_bend_semis((unsigned)t, level);
+    scopy(b, s > 0 ? "+" : "", bmax); snum(b, s, 1, bmax); scat(b, " ST", bmax);
 }
 static void bend_notice(int t, int level, uint32_t now)
 {
@@ -201,16 +208,13 @@ static void step_press(int i, uint32_t held, uint32_t now)
         return;
     }
     if (held & (1u << VS_B_HOME)) {           /* HOME + key: pattern */
-        vs_pattern_select((unsigned)i);
-        char b[24]; scopy(b, vs_running() ? "QUEUED PATTERN " : "PATTERN ", sizeof b);
-        char n[4]; sint(n, i + 1, 2); scat(b, n, sizeof b);
-        vs_ui_notice(b, now, 900);
+        pattern_to(i, now);
         return;
     }
     if (held & (1u << VS_B_SCL)) {            /* SCL + key: length */
         ui.scl_used = 1;
         p->length[t] = (uint8_t)(s + 1);
-        char b[24]; scopy(b, "LENGTH ", sizeof b); char n[4]; sint(n, s + 1, 1); scat(b, n, sizeof b);
+        char b[24]; scopy(b, "LENGTH ", sizeof b); snum(b, s + 1, 1, sizeof b);
         vs_ui_notice(b, now, 900);
         return;
     }
@@ -223,7 +227,7 @@ static void step_press(int i, uint32_t held, uint32_t now)
         ui.arp_used = 1;
         unsigned r = ((v >> 2) & 3u) + 1u; if (!(v & VS_STEP_ON)) r = 0;
         v = (uint8_t)((v & ~VS_STEP_RATCHET) | VS_STEP_ON | ((r & 3u) << 2));
-        char b[16]; scopy(b, "RATCHET X", sizeof b); char n[3]; sint(n, (int)(r & 3u) + 1, 1); scat(b, n, sizeof b);
+        char b[16]; scopy(b, "RATCHET X", sizeof b); snum(b, (int)(r & 3u) + 1, 1, sizeof b);
         vs_ui_notice(b, now, 700);
     } else if (ui.hold_key >= 0 && ui.hold_track == t && ui.hold_step != s) {
         /* a step held, another tapped: paste the held one there, locks and all */
@@ -236,8 +240,8 @@ static void step_press(int i, uint32_t held, uint32_t now)
             const struct vs_lock l = st->lock[st->current][k];
             if (l.step == from && l.track == t && vs_lock_set(st->current, (unsigned)s, (unsigned)t, l.param, l.value) < 0) full = 1;
         }
-        char b[28], n[4]; scopy(b, "STEP ", sizeof b); sint(n, from + 1, 1); scat(b, n, sizeof b);
-        scat(b, " PASTED TO ", sizeof b); sint(n, s + 1, 1); scat(b, n, sizeof b);
+        char b[28]; scopy(b, "STEP ", sizeof b); snum(b, from + 1, 1, sizeof b);
+        scat(b, " PASTED TO ", sizeof b); snum(b, s + 1, 1, sizeof b);
         vs_ui_notice(full ? "PASTED: LOCKS FULL (16)" : b, now, 900);
     } else {                                  /* plain: on now; off on release unless a note was set */
         ui.hold_key = i; ui.hold_step = s; ui.hold_track = t;
@@ -280,7 +284,7 @@ static void song_action(int key, uint32_t now)
         vs_ui_notice(s->song_on ? "SONG MODE ON" : "SONG MODE OFF", now, 1000);
     } else {                                          /* PLAY starts here */
         ui.song_from = (uint8_t)c; vs_song_from((unsigned)c);
-        char b[24], n[4]; scopy(b, "PLAY STARTS AT ", sizeof b); sint(n, c + 1, 2); scat(b, n, sizeof b);
+        char b[24]; scopy(b, "PLAY STARTS AT ", sizeof b); snum(b, c + 1, 2, sizeof b);
         vs_ui_notice(b, now, 1000);
     }
 }
@@ -347,8 +351,7 @@ static void name_char(int d)
 
 static void slot_label(char *b, int slot, int bmax)
 {
-    char n[4]; sint(n, slot + 1, 2);
-    scopy(b, "SLOT ", bmax); scat(b, n, bmax);
+    scopy(b, "SLOT ", bmax); snum(b, slot + 1, 2, bmax);
 }
 
 /* Double-press confirm: returns 1 when this press completes an armed action. */
@@ -453,8 +456,8 @@ static void corrupt(int key, uint32_t now)
 {
     uint8_t *s = pat()->steps[ui.track], *x = pat()->ext[ui.track];
     int len = track_len(ui.track);
-    char b[24], n[4];
-    scopy(b, "KEY ", sizeof b); sint(n, key + 1, 1); scat(b, n, sizeof b);
+    char b[24];
+    scopy(b, "KEY ", sizeof b); snum(b, key + 1, 1, sizeof b);
     ui.cr_at = now;
     if (ui.cr_key == key && ui.cr_track == ui.track) {         /* again: as it was */
         for (int i = 0; i < VS_MAX_STEPS; ++i) { s[i] = ui.cr_undo[i]; x[i] = ui.cr_ext[i]; }
@@ -643,7 +646,7 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
             int next = (st->current + 1) % VS_PATTERNS;
             vs_pattern_copy((unsigned)next);
             for (int i = 0; i < VS_TRACKS; ++i) ui.snd_at[next][i] = SND_AT(i);
-            char b[24]; scopy(b, "COPIED TO ", sizeof b); char n[4]; sint(n, next + 1, 2); scat(b, n, sizeof b);
+            char b[24]; scopy(b, "COPIED TO ", sizeof b); snum(b, next + 1, 2, sizeof b);
             vs_ui_notice(b, now, 1100);
         } else if (ui.step_page < 3) ++ui.step_page;
     }
@@ -780,7 +783,7 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
         if (in->enc[2]) vs_key_step(in->enc[2]);
         if (in->enc[3]) vs_scale_step(in->enc[3]);
         if (in->enc[4]) vs_octave((unsigned)ui.track, in->enc[4]);
-        if (in->enc[5]) ui.track = (ui.track + (in->enc[5] > 0 ? 1 : -1) + VS_TRACKS) % VS_TRACKS;
+        if (in->enc[5]) track_turn(in->enc[5]);
         for (int k = 2; k < 6; ++k) mapped.enc[k] = 0;
         for (int k = 0; k < 4; ++k) if (in->enc[2 + k]) ui.knob_focus = (uint8_t)k;
     } else
@@ -789,11 +792,11 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
         if (e1) { v = ui.brush + (e1 > 0 ? 1 : -1); if (!v) v = e1 > 0 ? 1 : -1; ui.brush = (int8_t)(v < -3 ? -3 : v > 3 ? 3 : v); }
         if (in->enc[3]) { v = b[0] + (in->enc[3] > 0 ? 1 : -1); b[0] = (uint8_t)(v < 1 ? 1 : v > 24 ? 24 : v); }
         if (in->enc[4]) { v = b[1] + accel(4, in->enc[4], now); b[1] = (uint8_t)(v < 0 ? 0 : v > 127 ? 127 : v); }
-        if (in->enc[5]) ui.track = (ui.track + (in->enc[5] > 0 ? 1 : -1) + VS_TRACKS) % VS_TRACKS;
+        if (in->enc[5]) track_turn(in->enc[5]);
         for (int k = 0; k < 4; ++k) if (in->enc[2 + k]) { ui.knob_focus = (uint8_t)k; mapped.enc[2 + k] = 0; }
     } else
     if (ui.view == VIEW_CORRUPT) {                   /* CORRUPT: K1 track, K2 amount, K3 mode */
-        if (in->enc[2]) { ui.track = (ui.track + (in->enc[2] > 0 ? 1 : -1) + VS_TRACKS) % VS_TRACKS; ui.cr_key = -1; }
+        if (in->enc[2]) { track_turn(in->enc[2]); ui.cr_key = -1; }
         if (in->enc[3]) { int a = ui.cr_amount + (in->enc[3] > 0 ? 1 : -1); ui.cr_amount = (uint8_t)(a < 1 ? 1 : (a > 16 ? 16 : a)); }
         if (in->enc[4]) ui.cr_mode = (uint8_t)((ui.cr_mode + (in->enc[4] > 0 ? 1 : 6)) % 7);
         for (int k = 2; k < 6; ++k) mapped.enc[k] = 0;
@@ -833,7 +836,7 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
             *e = (uint8_t)((*e & ~31u) | (unsigned)l); pat()->steps[ui.hold_track][ui.hold_step] |= VS_STEP_ON;
             ui.hold_edit = 1; ui.knob_at = now; ui.knob_focus = 3;
         } else if (ui.view == VIEW_SOUND || ui.view == VIEW_FX) turn = in->enc[0];
-        else ui.track = (ui.track + (in->enc[0] > 0 ? 1 : -1) + VS_TRACKS) % VS_TRACKS;
+        else track_turn(in->enc[0]);
     }
     if (in->enc[1]) vs_mparam_set(VS_M_TEMPO, st->mparam[VS_M_TEMPO] + accel(1, in->enc[1], now));
     if (turn) {
@@ -867,7 +870,7 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
                 int v = vs_lock_get(st->current, (unsigned)ui.hold_step, (unsigned)ui.hold_track, (unsigned)p);
                 if (v < 0) v = st->param[ui.hold_track][p];
                 int stp = param_step(p);
-                v = stp > 1 ? snap(v, stp) + (d > 0 ? stp : -stp) : v + d;
+                v = knob_to(v, stp, d);
                 v = v < 0 ? 0 : (v > 127 ? 127 : v);
                 if (vs_lock_set(st->current, (unsigned)ui.hold_step, (unsigned)ui.hold_track, (unsigned)p, v) < 0) {
                     vs_ui_notice("LOCKS FULL (16)", now, 1200);
@@ -896,7 +899,7 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
         if (ui.view == VIEW_SOUND || ui.view == VIEW_HOME) {
             int p = SOUND_P(k), step = param_step(p);
             int v = st->param[ui.track][p];
-            v = step > 1 ? snap(v, step) + (d > 0 ? step : -step) : v + d;
+            v = knob_to(v, step, d);
             vs_param_set((unsigned)ui.track, (unsigned)p, v);
         } else if (ui.view == VIEW_SONG) {
             struct vs_song_step *e = &st->song[ui.song_cur];
@@ -916,14 +919,14 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
         } else if (ui.view == VIEW_FX) {
             int p = ui.fx_page * 4 + k, step = mparam_step(p);
             int v = st->mparam[p];
-            v = step > 1 ? snap(v, step) + (d > 0 ? step : -step) : v + d;
+            v = knob_to(v, step, d);
             vs_mparam_set((unsigned)p, v);
         } else if (ui.view == VIEW_GLO) {
             glo_edit(k, d, now);
         } else {                                   /* SEQ: quick sound shaping */
             int p = quick_p(ui.track, k), step = param_step(p);
             int v = st->param[ui.track][p];
-            v = step > 1 ? snap(v, step) + (d > 0 ? step : -step) : v + d;
+            v = knob_to(v, step, d);
             vs_param_set((unsigned)ui.track, (unsigned)p, v);
         }
     }

@@ -442,15 +442,15 @@ static void draw_seq(uint32_t now)
     struct vs_pattern *p = pat();
     int t = ui.track, len = track_len(t), muted = s->mute >> t & 1;
     char b[40], n[8];
-    scopy(b, "PAT ", sizeof b); sint(n, s->current + 1, 2); scat(b, n, sizeof b);
+    scopy(b, "PAT ", sizeof b); snum(b, s->current + 1, 2, sizeof b);
     if (vs_pattern_pending() != 0xff && ((now / 200) & 1)) {
-        scat(b, ">", sizeof b); sint(n, (int)vs_pattern_pending() + 1, 2); scat(b, n, sizeof b);
+        scat(b, ">", sizeof b); snum(b, (int)vs_pattern_pending() + 1, 2, sizeof b);
     }
-    scat(b, "   STEPS ", sizeof b); sint(n, ui.step_page * 16 + 1, 1); scat(b, n, sizeof b);
-    scat(b, "-", sizeof b); sint(n, ui.step_page * 16 + 16, 1); scat(b, n, sizeof b);
+    scat(b, "   STEPS ", sizeof b); snum(b, ui.step_page * 16 + 1, 1, sizeof b);
+    scat(b, "-", sizeof b); snum(b, ui.step_page * 16 + 16, 1, sizeof b);
     {   unsigned se, sb; vs_song_status(&se, &sb);
-        if (se != 0xffu) { scat(b, "  S", sizeof b); sint(n, (int)se + 1, 1); scat(b, n, sizeof b);
-                           scat(b, ".", sizeof b); sint(n, (int)sb + 1, 1); scat(b, n, sizeof b); } }
+        if (se != 0xffu) { scat(b, "  S", sizeof b); snum(b, (int)se + 1, 1, sizeof b);
+                           scat(b, ".", sizeof b); snum(b, (int)sb + 1, 1, sizeof b); } }
     top(b, now);
 
     /* the track, big; it flares (inverts) on a hit */
@@ -469,9 +469,9 @@ static void draw_seq(uint32_t now)
     } else if (ui.solo >> t & 1u) chip(VS_W - 4 - vs_gfx_text_bold_width("SOLO", 2) - 6, 26, "SOLO", 1, 2);
     else if (muted) chip(VS_W - 4 - vs_gfx_text_bold_width("MUTED", 2) - 6, 26, "MUTED", 1, 2);
     else {
-        scopy(b, "TRACK ", sizeof b); sint(n, t + 1, 1); scat(b, n, sizeof b); scat(b, "/3", sizeof b);
+        scopy(b, "TRACK ", sizeof b); snum(b, t + 1, 1, sizeof b); scat(b, "/3", sizeof b);
         bold_right(VS_W - 4, 28, b, INK, 1);
-        scopy(b, "LEN ", sizeof b); sint(n, len, 1); scat(b, n, sizeof b);
+        scopy(b, "LEN ", sizeof b); snum(b, len, 1, sizeof b);
         bold_right(VS_W - 4, 42, b, INK, 1);
     }
     dotted(0, 60, VS_W);
@@ -542,8 +542,8 @@ static void draw_punch(uint32_t now)
     static const char *const names[3] = { "BLOOM", "ENTOMB", "DROWN" };
     struct vs_state *s = vs_state();
     unsigned lane = vs_lane_now(), at = lane >> 4;
-    char b[28], n[4];
-    scopy(b, "PAT ", sizeof b); sint(n, s->current + 1, 2); scat(b, n, sizeof b); scat(b, "   PUNCH-IN LANE", sizeof b);
+    char b[28];
+    scopy(b, "PAT ", sizeof b); snum(b, s->current + 1, 2, sizeof b); scat(b, "   PUNCH-IN LANE", sizeof b);
     top(b, now);
     for (int r = 0; r < 3; ++r) {
         int y = 24 + r * 64;
@@ -598,24 +598,20 @@ static void banner_eyes(int x0, int y0, int y1, int shake, uint32_t now)
  * knob (K1-K4 turn them directly); the row turned last is inverted. ENV (FX)
  * and OCT+ step to the next category, OCT- back. */
 
+/* the page's band: its name, where it sits among the others as 4/9, and her eyes */
+static void band(const char *group, int gi, int gn, int bw, int scale, uint32_t now)
+{
+    vs_gfx_rect(0, 18, bw, 30, INK);
+    if (gn > 1) { char n[8]; sint(n, gi + 1, 1); scat(n, "/", sizeof n); snum(n, gn, 1, sizeof n); bold_right(bw - (bw < VS_W ? 52 : 54), 27, n, BG, 1); }
+    vs_gfx_text_bold(6, scale == 3 ? 22 : 26, group, BG, scale);
+    banner_eyes(bw - 48, 18, 48, 0, now); banner_rot(18, 48, bw);
+}
 static void category(const char *head, const char *group, int gi, int gn, const struct row *r, int icon, uint32_t now)
 {
     top(head, now);
     int bw = icon >= 0 ? 184 : VS_W;                     /* the category, as a solid band */
-    vs_gfx_rect(0, 18, bw, 30, INK);
-    /* where it sits among the categories, as 4/9 beside the eyes; the name
-     * drops to the smaller size when it would reach the number */
-    int room = bw - 60;
-    if (gn > 1) {
-        char n[8], m[4];
-        sint(n, gi + 1, 1); scat(n, "/", sizeof n); sint(m, gn, 1); scat(n, m, sizeof n);
-        bold_right(bw - 52, 27, n, BG, 1);
-        room = bw - 88;
-    }
-    int big = vs_gfx_text_bold_width(group, 3) <= room;
-    vs_gfx_text_bold(6, big ? 22 : 26, group, BG, big ? 3 : 2);
-    banner_eyes(bw - 48, 18, 48, 0, now);
-    banner_rot(18, 48, bw);
+    /* the name drops to the smaller size when it would reach the number */
+    band(group, gi, gn, bw, vs_gfx_text_bold_width(group, 3) <= bw - (gn > 1 ? 88 : 60) ? 3 : 2, now);
     if (icon >= 0) icon_box(icon, r, now, 190, 18, 46, 30);
     vs_gfx_text(4, 52, gn > 1 ? (ui.view == VIEW_LFO ? "LFO/OCT: OTHER LFO" : "ENV/OCT: NEXT GROUP") : "", INK, 1);
     bold_right(VS_W - 4, 52, "K1-K4 TURN", INK, 1);
@@ -639,11 +635,7 @@ static void category(const char *head, const char *group, int gi, int gn, const 
 static void picture_page(const char *head, const char *group, int gi, int gn, const struct row *r, const char *foot, uint32_t now)
 {
     top(head, now);
-    vs_gfx_rect(0, 18, VS_W, 30, INK);
-    vs_gfx_text_bold(6, 22, group, BG, 3);
-    if (gn > 1) { char n[8], m[4]; sint(n, gi + 1, 1); scat(n, "/", sizeof n); sint(m, gn, 1); scat(n, m, sizeof n); bold_right(VS_W - 54, 27, n, BG, 1); }
-    banner_eyes(VS_W - 48, 18, 48, 0, now);
-    banner_rot(18, 48, VS_W);
+    band(group, gi, gn, VS_W, 3, now);
     for (int k = 0; k < 4; ++k) {
         int y = 122 + k * 25, on = ui.knob_focus == k;
         uint8_t c = on ? BG : INK;
@@ -840,7 +832,7 @@ static void draw_glo(uint32_t now)
     sint(r[3].value, pv + 1, 2); r[3].v = pv; r[3].max = 15;
     if (vs_pattern_pending() != 0xff && ((now / 200) & 1)) scopy(r[3].value, "--", sizeof r[3].value);
     char hd[20] = "GLOBAL";                      /* the raw battery reading, for calibrating the icon */
-    if (ui.bat16) { char n[6]; scopy(hd, "GLOBAL  BATT ", sizeof hd); sint(n, ui.bat16 / 16, 1); scat(hd, n, sizeof hd); }
+    if (ui.bat16) { scopy(hd, "GLOBAL  BATT ", sizeof hd); snum(hd, ui.bat16 / 16, 1, sizeof hd); }
     category(hd, "GLOBAL", 0, 1, r, -2, now);
 }
 
@@ -877,10 +869,10 @@ static void draw_corrupt(uint32_t now)
     vs_gfx_text_bold(4, ui.track == VS_DRONE_T ? 64 : 60, b, INK, ui.track == VS_DRONE_T ? 2 : 3);
     /* what just happened, and what the next key does */
     if (live) {
-        scopy(b, "KEY ", sizeof b); sint(n, ui.cr_key + 1, 1); scat(b, n, sizeof b);
-        scat(b, ": ", sizeof b); sint(n, rot, 1); scat(b, n, sizeof b); scat(b, " STEPS", sizeof b);
+        scopy(b, "KEY ", sizeof b); snum(b, ui.cr_key + 1, 1, sizeof b);
+        scat(b, ": ", sizeof b); snum(b, rot, 1, sizeof b); scat(b, " STEPS", sizeof b);
         bold_right(VS_W - 4, 60, b, INK, 1);
-        scopy(b, "KEY ", sizeof b); sint(n, ui.cr_key + 1, 1); scat(b, n, sizeof b); scat(b, " AGAIN: UNDO", sizeof b);
+        scopy(b, "KEY ", sizeof b); snum(b, ui.cr_key + 1, 1, sizeof b); scat(b, " AGAIN: UNDO", sizeof b);
         bold_right(VS_W - 4, 72, b, INK, 1);
     } else {
         bold_right(VS_W - 4, 60, "PRESS ANY", INK, 1);
@@ -1104,9 +1096,9 @@ static void draw_song(uint32_t now)
         char b[16], n[4];
         sint(n, i + 1, 2); vs_gfx_text_bold(4, y + 6, n, c, 2);
         if (i == ui.song_from) vs_gfx_rect(32, y + 6, 3, 16, c);                    /* PLAY starts here */
-        scopy(b, "PAT ", sizeof b); sint(n, e->pattern + 1, 2); scat(b, n, sizeof b);
+        scopy(b, "PAT ", sizeof b); snum(b, e->pattern + 1, 2, sizeof b);
         vs_gfx_text_bold(44, y + 6, b, c, 2);
-        scopy(b, "X", sizeof b); sint(n, e->bars, 1); scat(b, n, sizeof b);
+        scopy(b, "X", sizeof b); snum(b, e->bars, 1, sizeof b);
         bold_right(VS_W - 4, y + 6, b, c, 2);
         if (play) vs_gfx_rect(44, y + 24, (int)(pb + 1) * (VS_W - 48) / e->bars, 2, c);   /* how far through */
         if (!cur) dotted(0, y + rh - 2, VS_W);
@@ -1114,8 +1106,8 @@ static void draw_song(uint32_t now)
     char b[32], n[8];
     int secs = total * 240 / (s->mparam[VS_M_TEMPO] ? s->mparam[VS_M_TEMPO] : 120);
     sint(n, s->song_len, 1); scopy(b, n, sizeof b); scat(b, s->song_len == 1 ? " ENTRY  " : " ENTRIES  ", sizeof b);
-    sint(n, total, 1); scat(b, n, sizeof b); scat(b, " BARS  ", sizeof b);
-    sint(n, secs / 60, 1); scat(b, n, sizeof b); scat(b, ":", sizeof b); sint(n, secs % 60, 2); scat(b, n, sizeof b);
+    snum(b, total, 1, sizeof b); scat(b, " BARS  ", sizeof b);
+    snum(b, secs / 60, 1, sizeof b); scat(b, ":", sizeof b); snum(b, secs % 60, 2, sizeof b);
     vs_gfx_text_bold(4, 204, b, INK, 1);
     bottom(now, "1 ADD 2 DEL 3 ON/OFF 4 START");
 }
