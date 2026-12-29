@@ -57,11 +57,12 @@ static int ducked(void) { return vs_duck_view() > 70u; }
 static void top(const char *left, uint32_t now)
 {
     unsigned pf = vs_perf_now();
-    if (ui.view == VIEW_PUNCH) pf &= VS_PERF_DESCENT;   /* the lane page lights its own three */
+    if (ui.view == VIEW_PUNCH) pf &= VS_PERF_DESCENT | VS_PERF_WAIL;   /* the lane page lights its own three */
     if (pf) {                                    /* a move is on: its name takes the page's place up here */
-        static const char *const mv[4] = { "BLOOM", "ENTOMB", "DROWN", "DESCENT" };
+        static const char *const mv[5] = { "BLOOM", "ENTOMB", "DROWN", "DESCENT", "WAIL" };
         char m[32] = "";
-        for (int i = 0; i < 4; ++i) if (pf >> i & 1u) { if (m[0]) scat(m, "+", sizeof m); scat(m, mv[i], sizeof m); }
+        if (pf & VS_PERF_WAIL) pf |= 16u;
+        for (int i = 0; i < 5; ++i) if (pf >> i & 1u) { if (m[0]) scat(m, "+", sizeof m); scat(m, mv[i], sizeof m); }
         vs_gfx_rect(0, 0, 166, 15, INK);
         if (vs_gfx_text_bold_width(m, 1) < 160) vs_gfx_text_bold(4, 4, m, BG, 1); else vs_gfx_text(4, 4, m, BG, 1);
     } else vs_gfx_text_bold(4, 4, left, INK, 1);
@@ -1122,18 +1123,9 @@ static void draw_song(uint32_t now)
 /* --- HOME: She Who Weeps --- */
 static const char *home_line(uint32_t now)
 {
-    if ((int32_t)(ui.seam_until - now) > 0) return "YOU FOUND THE SEAM.";
-    if (ui.knob_focus < 4 && ui.knob_at && now - ui.knob_at < 2500u)     /* the knob just turned, explained */
+    if ((int32_t)(ui.seam_until - now) <= 0 && ui.knob_focus < 4 && ui.knob_at && now - ui.knob_at < 2500u)     /* the knob just turned, explained */
         return help_sound(ui.track, SOUND_P(ui.knob_focus));
-    if (ui.possessed) return "DOWN. AND DOWN.";
-    if (ui.perf & VS_PERF_DROWN) return "UNDER. ALL OF IT.";
-    if (ui.perf & VS_PERF_ENTOMB) return "STAY. STAY.";
-    if (ui.perf & VS_PERF_BLOOM) return "IT IS GROWING.";
-    if (ui.saved_at && now - ui.saved_at < 4000u) return "IT WILL REMEMBER.";
-    if (ui.loaded_at && now - ui.loaded_at < 4000u) return "IT REMEMBERS YOU.";
-    if (vs_state()->current == 12) return "NOT THIS ONE.";
-    if (vs_state()->mparam[VS_M_TEMPO] == 66) return "THE ROOM HAS CHANGED.";
-    const char *talk = her_talk(now);
+    const char *talk = her_mood(now);
     return talk ? talk : her_lines[(now / 4500u * 7u) % (unsigned)N_LINES];
 }
 
@@ -1230,7 +1222,7 @@ static void perf_overlay(uint32_t now)
     if (pf & ~was) since = now;
     was = pf;
     if (pf & VS_PERF_DROWN) water += (170 - water) / 6; else water -= (water + 5) / 6;
-    if (pf & VS_PERF_BLOOM)
+    if (pf & (VS_PERF_BLOOM | VS_PERF_WAIL))
         for (int r = 0; r < 7; ++r) {
             int rad = 10 + (int)((now / 14u + (unsigned)r * 22u) % 154u);
             for (int a = 0; a < 256; ++a) vs_gfx_rect(120 + vs_gfx_isin(a + 64) * rad / 127, 121 + vs_gfx_isin(a) * rad * 7 / 1270, 2 + rad / 60, 2, INK);
@@ -1250,7 +1242,7 @@ static void perf_overlay(uint32_t now)
         }
     }
     if (!pf) return;
-    const char *word = pf & VS_PERF_DESCENT ? "DESCENT" : pf & VS_PERF_DROWN ? "DROWN" : pf & VS_PERF_ENTOMB ? "ENTOMB" : "BLOOM";
+    const char *word = pf & VS_PERF_WAIL ? "WAIL" : pf & VS_PERF_DESCENT ? "DESCENT" : pf & VS_PERF_DROWN ? "DROWN" : pf & VS_PERF_ENTOMB ? "ENTOMB" : "BLOOM";
     int y = (ui.view == VIEW_HOME ? 92 : 98) + (pf & VS_PERF_DESCENT ? vs_gfx_isin((int)(now / 6u)) * 3 / 127 : 0), tw = vs_gfx_text_bold_width(word, 4);
     vs_gfx_rect(0, y, VS_W, 46, INK);
     vs_gfx_rect(0, y + 2, VS_W, 1, BG); vs_gfx_rect(0, y + 43, VS_W, 1, BG);

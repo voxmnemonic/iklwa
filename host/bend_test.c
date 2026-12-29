@@ -74,6 +74,27 @@ int main(void)
     int n = 0; for (int i = 0; i < 16; ++i) n += vs_bend_level(p->ext[0][i]) == -3;
     printf("recorded on %d steps\n", n); CHECK(n >= 4 && n <= 9, "recorded on %d steps", n);
     vs_transport(0); ms(900); CHECK(!bend_mul[0], "stopped, but still bent");
+    /* WAIL: FX and a track's key. An octave in two bars whatever RANGE says, held there, and down at once */
+    for (unsigned t = 0; t < VS_TRACKS; ++t) for (int run = 0; run < 2; ++run) {
+        memset(p, 0, sizeof *p); st.bend[t][0] = 1; st.bend[t][1] = 127; vs_mparam_set(VS_M_TEMPO, 120);   /* two bars: 4 s, and ms() runs 3% short */
+        for (int s = 0; s < 16; s += 4) p->steps[t][s] = VS_STEP_ON;
+        tap(VS_B_SEQ); const int track = (int)t; vs_transport(run); ms(300);
+        const uint8_t hits = hit_count[t];
+        hold(VS_B_FX, 24); in.keys = 1u << black[t]; ms(24); in.buttons = 0; ms(1976);
+        CHECK(fabs(now_st(t) - 5.8) < 0.2, "WAIL, track %d: %.2f after a bar", track, now_st(t));
+        CHECK(vs_perf_now() == (unsigned)(16 << t) && hit_count[t] != hits, "WAIL, track %d, does not sound", track);
+        ms(2500); CHECK(fabs(now_st(t) - 12) < 0.01 && drown > Q24 / 2, "WAIL, track %d, tops out at %.2f, %.2f under", track, now_st(t), drown / 16777216.0);
+        CHECK(voice[t].astage && voice[t].gate_left > 1 << 20, "WAIL, track %d, lets its note go", track);
+        const uint8_t top = hit_count[t];
+        in.keys = 0; ms(150); CHECK(!bend_mul[t] && !drown && hit_count[t] != top, "WAIL, track %d, lands %.2f off, %d under", track, now_st(t), drown);
+        ms(1000); CHECK(run || !(voice[t].gate_left > 1), "WAIL, track %d, hangs", track);
+        vs_transport(0); ms(300);
+    }
+    /* over a bend further up, and from one further down */
+    st.bend[1][0] = 24; st.bend[1][1] = 0; in.keys = 0; vs_midi_bend(1, 8191); ms(300); vs_perf(32); for (int i = 0; i < 20; ++i) vs_render(buf, 128);
+    CHECK(fabs(now_st(1) - 24) < 0.1 && drown <= Q24, "WAIL over the wheel: %.2f", now_st(1));
+    vs_perf(0); vs_midi_bend(1, -8192); ms(300); vs_perf(32); for (int i = 0; i < 20; ++i) vs_render(buf, 128);
+    CHECK(now_st(1) < -22 && !drown, "WAIL under the wheel: %.2f", now_st(1)); vs_perf(0); vs_midi_bend(1, 0); ms(300);
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("bends OK\n"); return 0;
 }

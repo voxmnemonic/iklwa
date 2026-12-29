@@ -138,7 +138,10 @@ struct vs_sound {
 
 /* Performance moves, held from the panel, the lane or CUdGEL: the same keys as
  * its SWARM, RELAPSE, RUPTURE and POSSESSED. They all play the TANK. */
-enum { VS_PERF_BLOOM = 1, VS_PERF_ENTOMB = 2, VS_PERF_DROWN = 4, VS_PERF_DESCENT = 8 };
+enum { VS_PERF_BLOOM = 1, VS_PERF_ENTOMB = 2, VS_PERF_DROWN = 4, VS_PERF_DESCENT = 8,
+       /* WAIL, from the panel only, a bit for each track: it climbs an octave in two bars, and sinks into the TANK as it does */
+       VS_PERF_WAIL = 0x70 };
+#define VS_PERF_WAIL_AT 4
 
 /* --- Lifecycle --- */
 void vs_engine_init(void);                         /* and the first stock project */

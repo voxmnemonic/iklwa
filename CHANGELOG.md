@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **WAIL**, a new held move: press FX and hold a track's black key (LEAD's is 2). The track climbs an octave in two bars while the TANK
+  swells. Let go and it drops back onto a hard hit.
+
 ## v1.3.0
 
 - **Held notes stay held when you record them.** With KEYS, REC and PLAY on, a BASS or LEAD note is now recorded as long as you hold

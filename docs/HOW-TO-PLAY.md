@@ -218,9 +218,16 @@ Hold these for as long as you want them:
 | Black 10 | **ENTOMB:** the tail freezes |
 | Black 11 | **DROWN:** the whole mix goes into the TANK |
 | LFO | **DESCENT:** the tail falls by octaves |
+| **FX**, then a track's **black key** | **WAIL:** that track climbs, and the TANK swells with it. You can let go of FX and keep holding the black key |
 
 While one is held, its name sits in the top bar and the rest of the page stays readable. On HOME she reacts to it, with the
 name across the middle.
+
+**WAIL** is a riser for before a drop, and it works stopped too. The track starts on its root and never lets go of a note. If its
+pattern is playing, the pattern climbs with it. It rises an octave in two bars, whatever the tempo, and waits at the top. More
+and more of the whole mix sinks into the TANK, and the tail feeds itself. Let go and it all drops back at once, onto a hard hit
+on the root, so let go on the beat. It is made for LEAD (FX + black key 2), but BASS and DRONE do it as well, together if you like.
+The filter stays where you set it, so a dark LEAD climbs dark. WAIL is not recorded, and is not in the punch-in lane.
 
 **The punch-in lane:** tap **SEQ** on the grid to sequence BLOOM, ENTOMB and DROWN, one bar of each per pattern. Black keys
 9-11 pick the row, white keys set its steps. Tap SEQ again for the bends, and once more to go back.

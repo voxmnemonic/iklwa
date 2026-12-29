@@ -95,6 +95,7 @@ static struct {
     uint8_t mix_cur;                                  /* MIXER: 0-2 the tracks, then CHOR, TANK, MAIN */
     uint32_t oct_at; uint8_t oct; int8_t brush;       /* OCT: 1 down, 2 bending; BEND page: the level the keys paint */
     uint8_t punch_row;                                /* PUNCH page: the row the steps paint */
+    uint8_t wail, fx_view, fx_was;                    /* WAIL: the tracks held; the page FX was pressed on */
     unsigned cue; uint32_t cue_at;                    /* CUdGEL's last cue (vs_link_cue_now), and when it came */
 } ui;
 
@@ -568,6 +569,7 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
         ui.view = VIEW_SOUND;
     }
     if (press & (1u << VS_B_FX)) {
+        ui.fx_view = (uint8_t)ui.view; ui.fx_was = (uint8_t)ui.fx_page;
         if (ui.view == VIEW_FX) cat_step(&ui.fx_page, N_FX, 1);
         ui.view = VIEW_FX;
     }
@@ -670,8 +672,14 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
     }
 
     /* --- black keys: the tracks, the DRONE's stacks, the moves --- */
+    unsigned wail = ui.wail;
     for (int b = 0; b < 8; ++b) {
         if (!(kpress >> black_keys[b] & 1u)) continue;
+        if (b < VS_TRACKS && held & (1u << VS_B_FX)) {      /* FX + black key: WAIL, for as long as the key is down (CUdGEL: SHATTER) */
+            wail |= 1u << b;
+            ui.view = ui.fx_view; ui.fx_page = ui.fx_was;    /* the press did not mean the page */
+            continue;
+        }
         if (b >= VS_TRACKS) {                 /* 4-8: a stack, for the held DRONE step or the whole track */
             const unsigned sh = (unsigned)(b - VS_TRACKS) + 1u;
             char n[20]; scopy(n, "STACK ", sizeof n); scat(n, vs_shape_name(sh), sizeof n);
@@ -714,13 +722,16 @@ void vs_ui_update(const struct vs_input *in, uint32_t now)
     {   /* KEYS: a white key held keeps the synth's note open */
         unsigned down = 0;
         for (int i = 0; i < 16; ++i) down |= in->keys >> white_keys[i] & 1u;
-        vs_hold(ui.keys && down ? 1u << ui.track : 0u);
+        for (int b = 0; b < VS_TRACKS; ++b) if (!(in->keys >> black_keys[b] & 1u)) wail &= ~(1u << b);
+        vs_hold((ui.keys && down ? 1u << ui.track : 0u) | wail);
+        for (unsigned b = 0; b < VS_TRACKS; ++b) if ((wail ^ ui.wail) >> b & 1u) vs_trigger(b, 127);   /* a note to climb with, and one to land on */
+        ui.wail = (uint8_t)wail;
     }
     unsigned perf = 0;
     if (in->keys >> black_keys[8] & 1u) perf |= VS_PERF_BLOOM;
     if (in->keys >> black_keys[9] & 1u) perf |= VS_PERF_ENTOMB;
     if (in->keys >> black_keys[10] & 1u) perf |= VS_PERF_DROWN;
-    vs_perf(perf | (ui.possessed ? VS_PERF_DESCENT : 0u));
+    vs_perf(perf | (ui.possessed ? VS_PERF_DESCENT : 0u) | wail << VS_PERF_WAIL_AT);
     if (perf == 7u && ui.perf != 7u) ui.seam_until = now + 2500u;   /* easter egg */
     if (perf & ~ui.perf) ui.punch_row = (uint8_t)((perf & ~ui.perf) >> 1);   /* PUNCH page: a punch key picks its row */
     ui.perf = perf;
@@ -948,21 +959,26 @@ static const char *her_talk(uint32_t now)                 /* 0: nobody to talk t
     }
 }
 
-/* What She Who Weeps says now. */
-static const char *she_says(uint32_t now, int *speaking)
+/* What she has to say about what is going on; 0: nothing */
+static const char *her_mood(uint32_t now)
 {
-    struct vs_state *s = vs_state();
-    *speaking = 1;
     if ((int32_t)(ui.seam_until - now) > 0) return "YOU FOUND THE SEAM.";
+    if (ui.wail) return "HIGHER. DON'T LET GO.";
     if (ui.possessed) return "DOWN. AND DOWN.";
     if (ui.perf & VS_PERF_DROWN) return "UNDER. ALL OF IT.";
     if (ui.perf & VS_PERF_ENTOMB) return "STAY. STAY.";
     if (ui.perf & VS_PERF_BLOOM) return "IT IS GROWING.";
     if (ui.saved_at && now - ui.saved_at < 4000u) return "IT WILL REMEMBER.";
     if (ui.loaded_at && now - ui.loaded_at < 4000u) return "IT REMEMBERS YOU.";
-    if (s->current == 12) return "NOT THIS ONE.";
-    if (s->mparam[VS_M_TEMPO] == 66) return "THE ROOM HAS CHANGED.";
-    const char *talk = her_talk(now);
+    if (vs_state()->current == 12) return "NOT THIS ONE.";
+    if (vs_state()->mparam[VS_M_TEMPO] == 66) return "THE ROOM HAS CHANGED.";
+    return her_talk(now);
+}
+/* What She Who Weeps says now. */
+static const char *she_says(uint32_t now, int *speaking)
+{
+    *speaking = 1;
+    const char *talk = her_mood(now);
     if (talk) return talk;
     if (!vs_running()) {
         if (now - ui.stopped_at > 120000u) { *speaking = 0; return "Z Z Z"; }
