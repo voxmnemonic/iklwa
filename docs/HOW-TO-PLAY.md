@@ -293,7 +293,7 @@ that moment, moved by the envelope, LFOs, locks and duck.
 
 Now and then one of her seven other faces glitches through. In one she speaks to the bluebird, in one she holds up a sigil, and
 those two are blue. The harder you push the TANK (REGEN on its FX page, DRIVE and SINK on
-NODE), the worse she takes it: static in her face, the screen tearing, and her other faces breaking through. During DESCENT the
+NODE), the more of it she takes in: static in her face, the screen tearing, and her other faces breaking through. During DESCENT the
 scream stays.
 
 ## With a drum machine
@@ -316,7 +316,7 @@ project starts on OWN. The choice belongs to the project: press SAVE to keep it.
 While a clock comes in, the bottom line shows its wobble: how far off its pulses come, in milliseconds. Over Bluetooth 5 to 20 is
 normal. The steps even it out.
 
-<img src="screens/talk.png" width="240" alt="HOME while linked: She Who Weeps says I CAN HEAR YOU THROUGH THE WATER">
+<img src="screens/talk.png" width="240" alt="HOME while linked: She Who Weeps says I CAN HEAR YOUR CLOCKS UNDER WATER">
 
 **They talk.** While the two are linked, She Who Weeps and the Magic Maker hold a conversation, a line at a time in
 turn. Open HOME on both to watch: whoever is listening opens their eyes and looks aside, and shows three dots. Their lines are

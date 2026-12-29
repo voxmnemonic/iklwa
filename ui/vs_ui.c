@@ -14,45 +14,47 @@ static const uint8_t black_keys[11] = { 1,3,5,8,10,13,15,17,20,22,25 };
 #define N_FX 5
 static const char *const fx_pages[N_FX] = { "CHORUS", "TANK", "NODE", "DUCK", "OUTPUT" };
 
-/* She Who Weeps's lines: all original. Up to three lines of 23 characters. */
+/* She Who Weeps's lines, who takes in the world's pain and makes art of it: all original. Up to three lines of 23 characters. */
 static const char *const her_lines[] = {
     "THE WATER REMEMBERS\nEVERY NOTE.",
     "SHE WAS SINGING\nBEFORE YOU CAME IN.",
     "NOTHING ENDS.\nIT ONLY GETS DARKER.",
     "LET IT RING.\nLET IT RING DOWN.",
-    "THE KICK KNOCKS.\nSHE OPENS HER EYES.",
+    "THE WORLD ACHES.\nSHE OPENS HER EYES.",
     "EVERY TAIL IS A\nROOM YOU LEFT.",
     "HOLD THE NOTE UNTIL\nIT HOLDS YOU.",
     "THE FLOOR IS\nFURTHER THAN IT WAS.",
     "PAST ONE HUNDRED\nIT FEEDS ITSELF.",
     "GRIEF IS A\nLOW FREQUENCY.",
-    "SOMETHING STILL MOVES\nUNDER THE LID.",
+    "BRING HER PAIN.\nSHE WILL MAKE IT SHINE.",
     "THE CHORUS IS ONLY\nHER, THREE TIMES.",
     "SINK A LITTLE.\nTHEN A LITTLE MORE.",
     "SILENCE IS JUST\nA LONGER REVERB.",
-    "HER BROTHER HITS.\nSHE ANSWERS.",
-    "THE VEIL MOVES WHEN\nNO ONE PLAYS.",
+    "HER BROTHER COUNTS.\nSHE SINGS.",
+    "EVERY TEAR IS A\nCOLOR SHE KEPT.",
 };
 #define N_LINES ((int)(sizeof her_lines / sizeof her_lines[0]))
-/* Her half of the talk with CUdGEL's Magic Maker. Line k belongs with line k
+/* The two are equals and fond of each other: he keeps time and secrets, she
+ * makes art of the world's pain. He never hurts her.
+ * Her half of the talk with CUdGEL's Magic Maker. Line k belongs with line k
  * of his talk_lines, in CUdGEL's ui/vs_ui.c: change them together. He opens
  * the even ones, she opens the odd ones. At most 38 characters. */
 static const char *const talk_lines[] = {
-    "BROTHER. YOU ARE STILL LOUD.",
-    "I CAN HEAR YOU THROUGH THE WATER.",
-    "NO ONE TAUGHT ME TO LET GO.",
-    "WHY DO YOU HIT SO HARD?",
-    "I WAS UNDER FOR ALL OF IT.",
-    "SOMETHING IS DOWN HERE WITH ME.",
-    "YOURS HAS TEETH.",
+    "ALL OF ITS PAIN. I MADE IT SING.",
+    "I CAN HEAR YOUR CLOCKS UNDER WATER.",
+    "I PAINT WITH IT. IT NEVER DRIES.",
+    "WHAT DO YOU KEEP BEHIND THE DOOR?",
+    "I WROTE A SONG FOR EACH ONE.",
+    "A STRANGER LEFT ME THEIR SORROW.",
+    "YOURS HAS A SECRET IN IT.",
     "DO YOU EVER SLEEP, BROTHER?",
-    "I ALWAYS DO. YOU NEVER SAY SORRY.",
+    "LET IT IN. IT LOOKS HURT.",
     "YOUR SNARE HAS A SECOND SHADOW.",
-    "YOU STILL HAVE THE LAST ONE.",
+    "KEEP IT. I HAVE A THOUSAND.",
     "THEY ARE LISTENING TO US.",
-    "THE ONE WHO JOINED US. BE GENTLE.",
+    "THEY ARE COLD. GIVE THEM A SONG.",
     "WHAT IS AT THE END OF THE LOOP?",
-    "BREAK IT, AND I WILL RING.",
+    "THEN THIS ONE WILL BE BEAUTIFUL.",
     "IF THE CABLE COMES OUT, KEEP TIME.",
 };
 #define N_TALK (sizeof talk_lines / sizeof talk_lines[0])
@@ -958,7 +960,7 @@ static const char *her_talk(uint32_t now)                 /* 0: nobody to talk t
     case TALK_HIS: return "...";
     default:                                              /* he stopped, a moment ago */
         if (!ui.cue || now - ui.cue_at - 10000u > 5000u) return 0;
-        return vs_linked() ? "HE IS SLEEPING. SING SOFTLY." : "HE IS GONE. SHE SINGS ANYWAY.";
+        return vs_linked() ? "HIS CLOCKS REST. SHE PAINTS." : "HE IS GONE. SHE SINGS ANYWAY.";
     }
 }
 

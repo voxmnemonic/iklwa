@@ -1483,7 +1483,7 @@ static void other_face(int form, int cx, int hy, uint32_t now)
     else if (form == BIRD) sweetly(cx, hy, now);
     else holding(cx, hy, now);
 }
-/* She Who Weeps, from y0 down to y1. The kick pushes her under. */
+/* She Who Weeps, from y0 down to y1. She dips with the duck. */
 static int weeper(int cx, int y0, int y1, uint32_t now)       /* returns where her face is */
 {
     const int hy = y0 + 49 + (int)vs_duck_view() / 26;

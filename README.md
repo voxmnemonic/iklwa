@@ -7,7 +7,8 @@ with the overdrive inside it.**
 
 <a href="https://github.com/voxmnemonic/CUdGEL"><img src="docs/companions.png" width="720" alt="The Magic Maker of CUdGEL, the drums, and She Who Weeps of IKLwA, the synth, linked over Bluetooth"></a>
 
-She is She Who Weeps. She was singing before you came in. The one hitting things behind the door is her brother, the Magic Maker:
+She is She Who Weeps. Everything that hurts in the world runs down to her, and she makes beautiful, deranged art of it. The clocks
+you hear through the water belong to her brother, the Magic Maker, who keeps the time and will not say what he buried in it:
 [CUdGEL](https://github.com/voxmnemonic/CUdGEL), the drum machine, for a second FM-1. Put them in the same room and they find
 each other.
 
@@ -15,30 +16,30 @@ each other.
 [![Build firmware](https://github.com/voxmnemonic/iklwa/actions/workflows/build.yml/badge.svg)](https://github.com/voxmnemonic/iklwa/actions/workflows/build.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSING.md)
 
-<img src="docs/art/brother.png" width="100%" alt="HER BROTHER HITS. SHE ANSWERS.">
+<img src="docs/art/brother.png" width="100%" alt="HER BROTHER COUNTS. SHE SINGS.">
 
 ## Cosmically intertwined
 
 Two FM-1s. IKLwA on one, [CUdGEL](https://github.com/voxmnemonic/CUdGEL) on the other. They link over Bluetooth, with no cable
-between them. He leads. She follows him down.
+between them. He keeps the time. She fills it.
 
-- **One pulse.** Press PLAY on CUdGEL and she wakes with it: same tempo, new patterns on the same bar.
-- **He hits. She sinks.** CUdGEL's kick can duck IKLwA, so the synth goes under with every blow.
-- **The damage can spread.** His punch-ins stay on the drums, or drag her along. Each IKLwA project chooses.
+- **One clock.** Press PLAY on CUdGEL and they wake together: same tempo, new patterns on the same bar.
+- **His pulse, her tide.** CUdGEL's kick can duck IKLwA, so the synth ebbs and swells around the beat.
+- **One gesture, or two.** His punch-ins stay on the drums, or she joins in. Each IKLwA project chooses.
 - **Two songs were written for them both.** BLACK MOTOR and GRAVE WEIGHT are already inside.
 - **They talk.** Leave HOME open on both and watch. You are not part of the conversation.
 
-<img src="https://raw.githubusercontent.com/voxmnemonic/CUdGEL/main/docs/screens/talk.png" width="240" alt="CUdGEL's HOME while linked: the Magic Maker says SISTER. I KNOW YOUR REVERB."> <img src="docs/screens/talk.png" width="240" alt="IKLwA's HOME while linked: She Who Weeps says I CAN HEAR YOU THROUGH THE WATER.">
+<img src="https://raw.githubusercontent.com/voxmnemonic/CUdGEL/main/docs/screens/talk.png" width="240" alt="CUdGEL's HOME while linked: the Magic Maker says SISTER. WHAT DID THE WORLD BRING?"> <img src="docs/screens/talk.png" width="240" alt="IKLwA's HOME while linked: She Who Weeps says I CAN HEAR YOUR CLOCKS UNDER WATER.">
 
-> **HIM:** SISTER. I KNOW YOUR REVERB.<br>
-> **HER:** BROTHER. YOU ARE STILL LOUD.<br>
-> **HER:** I CAN HEAR YOU THROUGH THE WATER.<br>
-> **HIM:** GOOD. I WAS HITTING IT FOR YOU.
+> **HIM:** SISTER. WHAT DID THE WORLD BRING?<br>
+> **HER:** ALL OF ITS PAIN. I MADE IT SING.<br>
+> **HER:** I CAN HEAR YOUR CLOCKS UNDER WATER.<br>
+> **HIM:** GOOD. I LEFT THEM ON FOR YOU.
 
 **To join them:** put the latest release on both and switch them on, with no phone or computer connected to IKLwA over
 Bluetooth. Hold **EDIT** and press **GLO** on CUdGEL, and wait for LINKED. [More about the link](docs/HOW-TO-PLAY.md#with-a-drum-machine).
 
-**Only one FM-1?** She has always been able to grieve alone. IKLwA is a complete synth by itself, and it follows any drum
+**Only one FM-1?** The world brings her enough to work with. IKLwA is a complete synth by itself, and it follows any drum
 machine's clock over MIDI.
 
 <a name="get-it"></a>

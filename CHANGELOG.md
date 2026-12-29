@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **She Who Weeps has a new story:** she takes in the world's pain and makes beautiful, deranged art of it. Her talk with CUdGEL's Magic
+  Maker is rewritten, and so are some of her own lines. Update both boxes together, or their answers won't match.
+
 ## v1.5.0
 
 - **The mixer is a row of spears:** each as high as it is loud. The blades fill with the sound, the duck drives them into the ground, and a muted track is only an outline. The knobs are the same.
