@@ -47,7 +47,7 @@ int main(void)
         CHECK(h > c[i].len - 0.3 && h < c[i].len + 0.3, "it sounds for %.2f steps", h);
     }
     /* the key's own sound is not cut short by the step it was just written to */
-    vs_transport(0); ms(60); memset(p->steps, 0, sizeof p->steps);
+    play(0, 3, 4.1, 4.4); vs_transport(0); ms(60); memset(p->steps, 0, sizeof p->steps);
     vs_transport(1); ms(6); until(4.1); in.keys = 1u << white[3]; ms(24); int hits = hit_count[0]; until(9.5);
     CHECK(hit_count[0] == (uint8_t)hits && voice[0].live, "a held key was struck again"); in.keys = 0; ms(24);
     /* longer than the loop: the whole loop, struck once each time round */
