@@ -14,8 +14,8 @@ enum vs_color { C_BG, C_INK };                    /* black, and one flat red */
 extern uint8_t vs_fb[VS_STRIDE * VS_H];
 
 /* Applied while converting rows: colors swapped, everything moved sideways, and
- * ink above the line x + 4y = blue in blue (the bluebird's; 0: none) */
-struct vs_crt { int invert, shake, blue; };
+ * the ink left of x1 and above y1 in blue (the bluebird's, the sigil's; x1 = 0: none) */
+struct vs_crt { int invert, shake, x1, y1; };
 extern struct vs_crt vs_crt_state;
 
 void vs_gfx_clear(uint8_t c);

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **She Who Weeps is redrawn:** a drowned face behind wet hair, one eye showing. The hair parts on the kick. She looks different at
+  start-up, on HOME and on the red banners.
+- **Her other faces are new too.** The eye and the well are redrawn, and there are three more: she howls, she speaks to the bluebird,
+  and she holds up a sigil. The bird and the sigil are blue.
+- The FM-1's original voices, which never played here, are gone. That made the room for her. Nothing sounds different.
+
 ## v1.4.0
 
 - **WAIL**, a new held move: press FX and hold a track's black key (LEAD's is 2). The track climbs an octave in two bars while the TANK

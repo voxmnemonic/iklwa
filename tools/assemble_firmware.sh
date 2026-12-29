@@ -101,10 +101,10 @@ ps, mf = root / "sdk/Build.ps1", root / "sdk/manifest.json"
 old = hashlib.sha256(ps.read_bytes()).hexdigest()
 patch("sdk/Build.ps1", [("'groove_tuning_capture','groove_tuning_apply','groove_project_apply_edit')", "'groove_tuning_capture')")])
 patch("sdk/manifest.json", [(old, hashlib.sha256(ps.read_bytes()).hexdigest())])
-# The stock instrument's voices sit in the prebuilt library, which stays as it is. Only fm1_engine_render reaches
-# them and nothing calls it, but the linker can't tell: it shares a section with code that does run. So their machine code is
-# left out of the image. They keep their place in RAM (Build.ps1 checks it), with nothing in it: about 14 KB of flash.
-# tools/check_stock_voices.py proves on the linked firmware that nothing can call them.
+# The stock instrument's voices sit in the prebuilt library, which stays as it is. Nothing calls
+# fm1_engine_render, the way to them, but the linker can't tell: it shares a section with code that does run. So their machine
+# code is left out of the image. They keep their place in RAM (Build.ps1 checks it), with nothing in it: about 14 KB of flash.
+# tools/check_stock_voices.py proves on the linked firmware that nothing can run them.
 import struct
 VOICES = """render kit_render drum808_kit_render drum808_kit_render_st synth_dx7_render bass303_render bass303_bank_render
     PSG_mix psg_render pluck_render sampledrum_render sample_at sea_decode_groups""".split()

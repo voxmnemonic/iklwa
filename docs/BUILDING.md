@@ -78,7 +78,7 @@ cd build/fm1-synth
 - **What the stock firmware loses:** `tools/assemble_firmware.sh` cuts parts of fm1_open that never run here (its projects, its
   editor commands, its factory voices, its sample bank) and takes them off the list `Build.ps1` checks. The stock instrument's own code is in a
   prebuilt library: its voices, which nothing calls, are left out of the image by the linker script, and
-  `tools/check_stock_voices.py` checks in every build that nothing can call them.
+  `tools/check_stock_voices.py` checks in every build that nothing can run them.
 - **Version:** the `VERSION` file only (`X.Y.Z`, one digit each). It sets the boot screen and the update identity,
   `FM-1_85XYYZZ`. CUdGEL has the `84` band and M-VAVE's own builds use `FM-1_80000NN`.
 
