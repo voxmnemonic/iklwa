@@ -6,6 +6,7 @@
   start-up, on HOME and on the red banners.
 - **Her other faces are new too.** The eye and the well are redrawn, and there are three more: she howls, she speaks to the bluebird,
   and she holds up a sigil. The bird and the sigil are blue.
+- **HOME says AWAITING DESCENT** when it has been stopped for two minutes. It said Z Z Z.
 - The FM-1's original voices, which never played here, are gone. That made the room for her. Nothing sounds different.
 
 ## v1.4.0
