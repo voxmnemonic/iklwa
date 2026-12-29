@@ -195,6 +195,8 @@ int main(void)
         }
         vs_engine_load_stock(0); vs_engine_apply_all();
     }
+    vs_engine_load_stock(0); vs_engine_apply_all();
+    CHECK(st->link == (VS_LINK_CLOCK | VS_LINK_PATTERN), "a new project follows clock and patterns, and keeps CUdGEL's punch-ins out");
     st->song_on = 0; st->link = 7;
     /* MIDI routing */
     vs_device_midi((const uint8_t[]){0xfa}, 1);
@@ -227,7 +229,7 @@ int main(void)
     CHECK(vs_linked(), "and shows as linked");
     MSG(0xb9, 104, 127); CHECK(vs_perf_now() == VS_PERF_DROWN, "its RUPTURE is DROWN");
     MSG(0xb9, 104, 0); CHECK(vs_perf_now() == 0, "until it lets go");
-    st->link = 0; MSG(0xb9, 104, 127); CHECK(vs_perf_now() == 0, "MOVES: OWN"); MSG(0xb9, 104, 0);
+    st->link = 0; MSG(0xb9, 104, 127); CHECK(vs_perf_now() == 0, "PUNCH-IN: OWN"); MSG(0xb9, 104, 0);
     MSG(0xc9, 6); CHECK(st->current == 0, "PATTERN: OWN");
     MSG(0xfa); vs_render(buf, 128); CHECK(!vs_running(), "CLOCK: OWN");
     st->link = 7;
@@ -236,13 +238,19 @@ int main(void)
     MSG(0x82, 45, 0);
     memset(lamp, 7, sizeof lamp);
     groove_screen_control(); groove_screen_control();
-    {   /* for dark rooms: a button is lit unless it is the active one; PLAY and the note keys light as they are */
+    {   /* for dark rooms: a button is lit unless it is the active one; PLAY, REC and the note keys light as they are */
         for (int run = 0; run < 2; ++run) {
             if (run) { vs_transport(1); vs_render(buf, 128); groove_screen_control(); }
             uint8_t on[41]; vs_ui_leds(on);
             CHECK(lamp[VS_B_PLAY] == run, "PLAY is not lit just while it runs");
-            for (int i = 0; i < 41; ++i) CHECK(lamp[i] == (i < 14 && i != VS_B_PLAY ? !on[i] : on[i]), "the button lights are wrong"); }
-        vs_transport(0); }
+            for (int i = 0; i < 41; ++i) CHECK(lamp[i] == (i < 14 && i != VS_B_PLAY && i != VS_B_REC ? !on[i] : on[i]), "the button lights are wrong"); }
+        vs_transport(0);
+        vs_ui_update(&(struct vs_input){ .buttons = 1u << VS_B_REC, .knob = 512 }, fm1_millis());   /* clears the boot screen, no more */
+        vs_ui_update(&(struct vs_input){ .knob = 512 }, fm1_millis());
+        for (int rec = 1; rec >= 0; --rec) {
+            vs_ui_update(&(struct vs_input){ .buttons = 1u << VS_B_REC, .knob = 512 }, fm1_millis());
+            vs_ui_update(&(struct vs_input){ .knob = 512 }, fm1_millis()); groove_screen_control();
+            CHECK(lamp[VS_B_REC] == rec, "REC is not lit just while it is on"); } }
     printf("flash, project slots + MIDI glue: all checks passed (state %zu bytes, slot %u bytes)\n",
            sizeof(struct vs_state), (unsigned)VS_SLOT_BYTES);
     return 0;

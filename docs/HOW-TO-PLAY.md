@@ -28,7 +28,7 @@ themselves, or press any key to skip to the grid. Then press **PLAY**. The first
 | **SEQ, ENV, FX, GLO, LFO, ARP, SCL, EDIT, SAVE, HOME** | Open the pages below. A quick tap opens a page; holding the button while you press a key does something else |
 
 **The lights:** every button is lit, so you can find them in the dark, and the one in use goes dark. That is the page you are on,
-REC while it records and EDIT while KEYS is on. PLAY is the other way round: dark until you press it, lit while it runs. The white
+and EDIT while KEYS is on. PLAY and REC are the other way round: dark until you press them, lit while they are on. The white
 keys light for the steps that play, and a black key for the track you picked.
 
 ## The stock projects
@@ -295,7 +295,12 @@ pattern changes, and its kick for the duck. It has the same buttons and pages as
 CUdGEL v1.5.0 and newer lead IKLwA over Bluetooth, without a cable. Switch both on and disconnect IKLwA from any phone or
 computer. On CUdGEL, hold EDIT and press GLO, wait for LINKED (it can take half a minute), then press PLAY there.
 
-On the LINK page **K1-K4** choose what to follow: its clock and transport, its patterns, which drum ducks, its held moves.
+On the LINK page **K1-K4** choose what to follow: its clock and transport, its patterns, which drum ducks, its punch-ins.
+
+**PUNCH-IN** (K4) decides whether CUdGEL's punch-ins, held or in its punch-in lane, also play BLOOM, ENTOMB, DROWN and DESCENT
+here. **OWN** keeps them on the drums, which leaves the synth's patterns easier to hear. **SHARED** hits both boxes at once. A new
+project starts on OWN. The choice belongs to the project: press SAVE to keep it.
+
 While a clock comes in, the bottom line shows its wobble: how far off its pulses come, in milliseconds. Over Bluetooth 5 to 20 is
 normal. The steps even it out.
 

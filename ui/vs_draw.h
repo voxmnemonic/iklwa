@@ -809,7 +809,7 @@ static void draw_link(uint32_t now)
 {
     struct vs_state *s = vs_state();
     int on = vs_linked();
-    struct row r[4] = { { "CLOCK", "", 0, 1, 0 }, { "PATTERN", "", 0, 1, 0 }, { "DUCK", "", 0, 127, 0 }, { "MOVES", "", 0, 1, 0 } };
+    struct row r[4] = { { "CLOCK", "", 0, 1, 0 }, { "PATTERN", "", 0, 1, 0 }, { "DUCK", "", 0, 127, 0 }, { "PUNCH-IN", "", 0, 1, 0 } };
     static const uint8_t bit[4] = { VS_LINK_CLOCK, VS_LINK_PATTERN, 0, VS_LINK_MOVES };
     static const char *const yes[4] = { "CUdGEL", "FOLLOW", "", "SHARED" };
     for (int k = 0; k < 4; ++k) if (k != 2) { r[k].v = (s->link & bit[k]) != 0; scopy(r[k].value, r[k].v ? yes[k] : "OWN", sizeof r[k].value); }
