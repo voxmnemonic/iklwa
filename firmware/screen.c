@@ -226,6 +226,7 @@ static void band_fill(uint16_t *buf, unsigned band)
 static uint32_t band_hash(unsigned band)
 {
     uint32_t h = 2166136261u ^ (uint32_t)vs_crt_state.invert ^ (uint32_t)(vs_crt_state.shake + 8) << 4;
+    if ((int)(band * BAND_ROWS) < vs_crt_state.y1) h ^= (uint32_t)vs_crt_state.x1 << 12 ^ (uint32_t)vs_crt_state.y1 << 20;   /* blue */
     const uint32_t *p = (const uint32_t *)&vs_fb[band * BAND_ROWS * VS_STRIDE];
     for (unsigned i = 0; i < BAND_ROWS * VS_STRIDE / 4; ++i) h = (h ^ p[i]) * 16777619u;
     return h;

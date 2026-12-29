@@ -577,19 +577,39 @@ static void bottom_her(uint32_t now)
     vs_gfx_text(x, 229, line, INK, 1);
 }
 
+static void oval(int cx, int cy, int rx, int ry, uint8_t c)
+{
+    for (int y = -ry; y <= ry; ++y) {
+        int w = 0; while (w < rx && (w + 1) * (w + 1) * ry * ry + y * y * rx * rx <= rx * rx * ry * ry) ++w;
+        vs_gfx_rect(cx - w, cy + y, 2 * w + 1, 1, c);
+    }
+}
+/* An eye shut: a lid in c, the crease and the lashes under it */
+static void lid(int x, int y, int hw, int side, uint8_t c)
+{
+    for (int i = -hw; i <= hw; ++i) {
+        const int d = y + 3 - i * i * 4 / (hw * hw) + side * i / 8;
+        vs_gfx_rect(x + i, d - 3, 1, 2, c);
+        vs_gfx_rect(x + i, d, 1, (i + 40) % 3 ? 2 : 5, !c);
+    }
+}
+/* and open: a dark edge, the white of it in c, a ring and a pinprick */
+static void eye(int x, int y, int hw, int hh, int look, uint8_t c)
+{
+    for (int e = 3; e >= 0; e -= 3)
+        for (int i = 1 - hw - e; i < hw + e; ++i) { const int q = (hw + e) * (hw + e), k = (hh + e) * (q - i * i) / q; vs_gfx_rect(x + i, y - k, 1, 2 * k + 1, e ? !c : c); }
+    const int r = hh > 5 ? 3 : hh - 1;
+    oval(x + look, y, r, r, !c); vs_gfx_rect(x + look, y - 1, 1, 2, c);
+}
 /* Her eyes, at the right end of a red banner: shut and weeping. They open
  * when the kick lands, and while CUdGEL's character talks to her. */
 static void banner_eyes(int x0, int y0, int y1, int shake, uint32_t now)
 {
     for (int e = 0; e < 2; ++e) {
-        int x = x0 + e * 24 + (shake ? (int)(vs_gfx_rand() % 3u) - 1 : 0), y = y0 + 6;
-        if (ducked() || listening(now)) { vs_gfx_rect(x, y, 18, 9, BG); vs_gfx_rect(x + 6, y + 2, 5, 5, INK); }
-        else {
-            for (int i = 0; i < 18; ++i) vs_gfx_rect(x + i, y + 7 - (i - 9) * (i - 9) / 20, 1, 2, BG);
-            for (int k = 0; k < 4; ++k) vs_gfx_rect(x + 2 + k * 4, y + 9 - (k == 0 || k == 3), 1, 3, BG);
-        }
-        int room = y1 - (y + 13), tear = 2 + (int)((now / 70u + (unsigned)e * 5u) % 9u);
-        vs_gfx_rect(x + 8, y + 13, 2, tear < room ? tear : room, BG);
+        const int x = x0 + 9 + e * 24 + (shake ? (int)(vs_gfx_rand() % 3u) - 1 : 0), y = y0 + 10, hears = listening(now);
+        if (ducked() || hears) eye(x, y, 9, 5, hears ? -3 : 0, BG); else lid(x, y, 9, e * 2 - 1, INK);
+        const int room = y1 - (y + 9), len = 3 + (int)((now / 70u + (unsigned)e * 5u) % 11u);
+        vs_gfx_rect(x, y + 9, 2, len < room ? len : room, BG);
     }
 }
 
@@ -975,28 +995,72 @@ static void knob_card(uint32_t now)
     int f = v * 188 / max; if (f > 0) vs_gfx_rect(26, y0 + h - 26, f > 188 ? 188 : f, 10, BG);
 }
 
-/* --- MIXER (ARP tap): K1 picks, K2 sets. The speckle is what the duck takes. --- */
+/* --- MIXER (ARP tap): K1 picks, K2 sets. A spear each, standing as high as
+ * the level: the sound fills the blade, the duck drives it into the ground (a
+ * mark stays where it stood), a mute leaves only its outline. c on b: the
+ * colors, swapped where K1 is. --- */
+#define MIX_N 6                                  /* the tracks, then the chorus, the TANK and the main output */
+#define MIX_W (VS_W / MIX_N)
+#define MIX_Y 205                                /* the ground */
+static const char *mix_name(int t)
+{
+    static const char *const nm[3] = { "CHOR", "TANK", "MAIN" };
+    return t < VS_TRACKS ? vs_track_name((unsigned)t) : nm[t - VS_TRACKS];
+}
+static int mix_level(int t)
+{
+    static const uint8_t mp[3] = { VS_M_CHRET, VS_M_TRET, VS_M_OUT };
+    return t < VS_TRACKS ? vs_state()->param[t][VS_LEVEL] : vs_state()->mparam[mp[t - VS_TRACKS]];
+}
+static void spear(int t, int x, int off, uint8_t c, uint8_t b, uint32_t now)
+{
+    enum { L = 50 };                             /* the blade */
+    const struct vs_state *s = vs_state();
+    const int duck = (int)vs_duck_view(), d = t < VS_TRACKS ? duck * s->param[t][VS_DUCK] / 127 : t == 4 ? duck * s->mparam[VS_M_DKTANK] / 127 : 0;
+    const int cx = x + MIX_W / 2, y0 = MIX_Y - 58 - mix_level(t) * 80 / 127, y = y0 + d * 40 / 255;
+    int a = 0;                                   /* what it sounds: the chorus is what the tracks send it */
+    if (t < VS_TRACKS) a = (int)vs_track_activity((unsigned)t);
+    else if (t == 4) a = tank_level();
+    else if (t == 5) a = (int)vs_output_peak();
+    else for (int i = 0; i < VS_TRACKS; ++i) a += (int)vs_track_activity((unsigned)i) * s->param[i][VS_CHO] / 127;
+    if (a > 255) a = 255;
+    const int fill = L - a * L / 255;
+    for (int j = 0; j < L && y + j < MIX_Y; ++j) {
+        const int hw = j < 34 ? j * (76 - j) / 145 : (L - j) * 9 / 16 + 1;
+        if (off) { vs_gfx_pixel(cx - hw, y + j, c); vs_gfx_pixel(cx + hw, y + j, c); continue; }
+        vs_gfx_hline(cx - hw, y + j, 2 * hw + 1, c);
+        uint8_t *const p = &vs_fb[(y + j) * VS_STRIDE];    /* the empty part, straight into the row: c turned to b */
+        if (j < fill) for (int i = 1 - hw, m = (j + 2) % 7; i < hw; ++i) {
+            if (i > 0 ? m : (i + j) & 1) p[(cx + i) >> 3] ^= (uint8_t)(1u << ((cx + i) & 7));
+            if (i > 0 && (m += 2) > 6) m -= 7;
+        }
+        vs_gfx_pixel(cx, y + j, j < fill ? c : b);
+    }
+    if (off) { for (int j = y + L; j < MIX_Y; j += 3) vs_gfx_pixel(cx, j, c); return; }
+    if (d > 20) for (int j = 0; j < 14; ++j) { vs_gfx_pixel(cx - j / 2, y0 + j, c); vs_gfx_pixel(cx + j / 2, y0 + j, c); }
+    for (int j = 0; y + L + j < MIX_Y; ++j) {    /* the shaft, bound under the blade */
+        vs_gfx_hline(cx - 2, y + L + j, 5, c);
+        if (j > 14) vs_gfx_pixel(cx, y + L + j, b); else if (j & 1) vs_gfx_hline(cx - 1, y + L + j, 3, b);
+    }
+    if (y + L < MIX_Y) vs_gfx_rect(cx - 4, y + L - 1, 9, 3, c);
+    for (int i = -13; i <= 13; ++i) { const int h = (170 - i * i) / 34 + (i & 1); if (h > 0) vs_gfx_vline(cx + i, MIX_Y - h, h, c); }
+    const int r = y + L + (int)((now / 14u + (uint32_t)t * 37u) % 90u);   /* a drop on its way down */
+    if (a > 30 && r < MIX_Y - 6) vs_gfx_rect(cx + 4, r, 2, 4, c);
+}
 static void draw_mixer(uint32_t now)
 {
-    struct vs_state *s = vs_state();
-    top("MIXER  LEVELS", now);
-    vs_gfx_text(4, 21, "K1 PICK TRACK", INK, 1);
-    vs_gfx_text(VS_W - 4 - vs_gfx_text_width("K2 LEVEL", 1), 21, "K2 LEVEL", INK, 1);
-    static const char *const nm[3] = { "CHOR", "TANK", "MAIN" };
-    static const uint8_t mp[3] = { VS_M_CHRET, VS_M_TRET, VS_M_OUT };
-    int duck = (int)vs_duck_view();
-    for (int t = 0; t < 6; ++t) {
-        int y = 34 + t * 31, sel = t == ui.mix_cur, tr = t < VS_TRACKS;
-        int v = tr ? s->param[t][VS_LEVEL] : s->mparam[mp[t - VS_TRACKS]];
-        int dk = tr ? duck * s->param[t][VS_DUCK] / 127 : t == 4 ? duck * s->mparam[VS_M_DKTANK] / 127 : 0;
-        uint8_t c = sel ? BG : INK;
-        if (sel) vs_gfx_rect(0, y, VS_W, 29, INK);
-        vs_gfx_text_bold(4, y + 7, tr ? vs_track_name((unsigned)t) : nm[t - VS_TRACKS], c, 2);
-        char b[8]; sint(b, v, 1); bold_right(VS_W - 4, y + 7, b, c, 2);
-        vs_gfx_frame(76, y + 8, 112, 13, c);
-        int f = v * 112 / 127, left = f * (255 - dk) / 255;
-        if (left > 0) vs_gfx_rect(76, y + 8, left, 13, c);
-        for (int x = left; x < f; ++x) for (int q = 0; q < 13; ++q) if ((x + q) & 1) vs_gfx_pixel(76 + x, y + 8 + q, c);
+    const struct vs_state *s = vs_state(); const int sel = ui.mix_cur; char b[8];
+    top("MIXER  K1 PICK K2 SET", now);
+    vs_gfx_rect(0, 18, VS_W, 30, INK);           /* no specks in this one: a still band is a faster screen */
+    vs_gfx_text_bold(6, 22, mix_name(sel), BG, 3);
+    if (sel < VS_TRACKS && (s->mute >> sel & 1)) vs_gfx_text_bold(112, 25, "MUTED", BG, 2);
+    sint(b, mix_level(sel), 1); bold_right(VS_W - 6, 22, b, BG, 3);
+    for (int t = 0; t < MIX_N; ++t) {
+        const int x = t * MIX_W, on = t == sel, off = t < VS_TRACKS && (s->mute >> t & 1);
+        if (on) vs_gfx_rect(x, 49, MIX_W, MIX_Y - 48, INK);
+        spear(t, x, off, on ? BG : INK, on ? INK : BG, now);
+        if (on) vs_gfx_rect(x, MIX_Y + 1, MIX_W, 18, INK);
+        vs_gfx_text(x + (MIX_W + 1 - vs_gfx_text_width(mix_name(t), 1)) / 2, MIX_Y + 7, mix_name(t), on ? BG : INK, 1);
     }
     bottom_her(now);
 }
@@ -1133,74 +1197,304 @@ static void words(const char *say, int y, int flip)
     for (int i = 16 * VS_STRIDE; i--;)                        /* each row of the band twice, from the last up */
         vs_fb[y * VS_STRIDE + i] = vs_fb[(y + i / VS_STRIDE / 2) * VS_STRIDE + i % VS_STRIDE];
 }
-static void oval(int cx, int cy, int rx, int ry, uint8_t c)
+enum { FLOOR = 139 };                                        /* on HOME she has the screen down to here */
+/* One bit of a hair: bg pixels of black from x on, and in them w of ink from in on. All of her is made of these */
+static void strand(int x, int y, int bg, int in, int w)
 {
-    for (int y = -ry; y <= ry; ++y) {
-        int w = 0; while (w < rx && (w + 1) * (w + 1) * ry * ry + y * y * rx * rx <= rx * rx * ry * ry) ++w;
-        vs_gfx_rect(cx - w, cy + y, 2 * w + 1, 1, c);
+    if ((unsigned)y >= VS_H) return;
+    const unsigned m = ((1u << bg) - 1u) << (x & 7), v = ((1u << w) - 1u) << in << (x & 7);
+    for (int b = 0; b < 2; ++b) {
+        const int c = (x >> 3) + b;
+        if ((unsigned)c >= VS_STRIDE) continue;
+        uint8_t *p = &vs_fb[y * VS_STRIDE + c];
+        *p = (uint8_t)((*p & ~(m >> b * 8)) | v >> b * 8);
     }
 }
-/* almost nothing: two lids, a tear from each, a mouth. Her eyes open and look
- * aside while CUdGEL's character talks; her mouth moves while she answers. */
+/* The relief of her face: the right half (she is even), a sample every 4 pixels; 0 is outside it. Made by hand from soft bumps. */
+static const uint8_t relief_of[22][9]={
+{4,0,0,0,0,0,0,0,0},
+{65,62,50,20,0,0,0,0,0},
+{90,87,80,65,35,0,0,0,0},
+{107,105,98,87,68,28,0,0,0},
+{120,118,112,102,86,60,0,0,0},
+{130,128,123,114,100,78,38,0,0},
+{140,137,132,123,110,90,59,0,0},
+{154,150,152,146,129,104,72,0,0},
+{166,142,127,117,111,102,78,25,0},
+{182,139,121,112,103,98,81,35,0},
+{193,147,134,125,117,107,85,39,0},
+{193,152,142,137,133,119,86,29,0},
+{199,155,142,138,131,110,71,0,0},
+{158,143,136,123,106,87,44,0,0},
+{148,140,128,107,85,63,0,0,0},
+{123,119,113,93,67,15,0,0,0},
+{136,124,106,81,38,0,0,0,0},
+{106,102,87,54,0,0,0,0,0},
+{111,95,60,0,0,0,0,0,0},
+{70,55,0,0,0,0,0,0,0},
+{4,0,0,0,0,0,0,0,0},
+{0}};
+enum { FACE = 40 };                                          /* from its middle to the chin */
+static int relief(int x, int y)                             /* 16 times finer; 0 outside */
+{
+    if (x < 0) x = -x;
+    y += FACE;
+    if (x > 31 || y < 0 || y > 2 * FACE) return 0;
+    const uint8_t *p = &relief_of[y >> 2][x >> 2], *q = p + 9;
+    if (!p[0] || !p[1] || !q[0]) return 0;
+    x &= 3; y &= 3;
+    return (p[0] * (4 - x) + p[1] * x) * (4 - y) + (q[0] * (4 - x) + q[1] * x) * y;
+}
+/* Her skin, in upright threads three pixels wide, thick where it faces the light (lx, ly; amb: from everywhere). Threads
+ * from..9; it leans by slant, and the jaw reaches down to len */
+static void skin(int cx, int hy, int lx, int ly, int amb, int slant, int len, int from)
+{
+    for (int k = from; k <= 10; ++k) for (int y = -FACE; y <= len; ++y) {
+        const int s = y < 0 ? y : y * FACE / len, c = k * 3 + 1, a = relief(c + 3, s), b = relief(c - 3, s);
+        const int l = amb - ((a && b ? a - b : c > 0 ? -900 : 900) * lx + (relief(c, s + 3) - relief(c, s - 3)) * ly) / 384;
+        for (int i = 0; i < 3; ++i)
+            if (l > (i == 1 ? 14 : i ? 78 : 46) && relief(c - 1 + i, s)) vs_gfx_pixel(cx + c - 1 + i - y * slant / 8, hy + y, INK);
+    }
+}
+static void tear(int x, int y, int len, uint32_t now, int k, int w)
+{
+    const int pos = (int)((now / 40u + (unsigned)k * 17u) % (unsigned)len);
+    vs_gfx_rect(x - 1, y, w + 2, len, BG); vs_gfx_rect(x, y, w, pos, INK); vs_gfx_rect(x - 1, y + pos, w + 2, 4, INK);
+}
+static void finger(int x0, int y, int x1, int dir, int droop)              /* long and jointed, hooked over the edge of the veil */
+{
+    const int n = (x1 - x0) * dir;
+    for (int i = -2; i <= n; ++i) {
+        const int left = n - i, k = (i > 10 && i < 15) || (i > 23 && i < 27), w = left < 3 ? 0 : left < 9 ? 1 : 2;
+        const int x = x0 + i * dir, d = y + (i < 13 ? (13 - i) / 3 : (i - 13) * (i - 13) / droop);
+        vs_gfx_rect(x, d - 4, 1, 9, BG);
+        if (i >= 0) vs_gfx_rect(x, d - w - k, 1, 2 * w + 1 + k, INK);
+        if (k && (i & 1)) vs_gfx_rect(x, d - 1, 1, 3, BG);
+    }
+}
+/* Her face in the everyday: hair over all of it but a gap, and one eye in the gap that never shuts. The hair parts on the kick.
+ * She looks aside while CUdGEL's character talks, and her mouth moves while she answers. */
 static void her_face(int cx, int hy, uint32_t now)
 {
-    const int hears = listening(now), open = ducked() || hears;
-    const int talks = talk_turn(now) == TALK_HERS && now - ui.cue_at < 2200u;
-    for (int e = -1; e <= 1; e += 2) {
-        int ex = cx + e * 8;
-        for (int i = -5; i <= 5; ++i) {
-            vs_gfx_rect(ex + i, hy + 1 - i * i / 9, 1, 2, INK);
-            if (open) vs_gfx_rect(ex + i, hy - 3 + i * i / 9, 1, 2, INK);
+    const int hears = listening(now), kick = ducked();
+    const int gape = talk_turn(now) == TALK_HERS && now - ui.cue_at < 2200u ? (int)(now / 110u * 5u % 7u) : 0;
+    /* lit from the right, from his side while he talks, from below on the kick */
+    skin(cx, hy, kick ? 0 : hears ? -70 : 56, kick ? 70 : -30, 34, 0, FACE, kick ? -10 : 0);
+    eye(cx + 11, hy - 5, 11, kick || hears ? 8 : 6, hears ? -4 : (int)(now / 1300u % 3u) - 1, INK);
+    if (kick) eye(cx - 12, hy - 5, 9, 4, 1, INK);
+    tear(cx + 11, hy + 7, 30, now, 1, 2);
+    if (gape || kick) oval(cx, hy + 23, 5, 2 + gape + kick * 10, BG);
+    for (int y = -45; y < 48; ++y) {
+        const int g = 11 - y * y / 190, lo = kick ? -19 : 11 - g, hi = 11 + g + kick * 6;
+        for (int l = -11; l <= 11; ++l) {
+            const int x = l * 3 + vs_gfx_isin(y * 2 + l * 23) / 70, sh = y + l * l / 9;
+            if ((x + 1 >= lo && x <= hi) || (y < -20 && x * x > 1100 - (y + 20) * (y + 20) * 3 / 2)) continue;
+            strand(cx + x - 1, hy + y, 3, 1, (l & 1) || (sh > -34 && sh < -14) || sh > 28 ? sh > -30 && sh < -18 ? 2 : 1 : 0);
         }
-        if (open) vs_gfx_rect(ex - 1 + (hears ? 2 : 0), hy - 2, 3, 3, INK);
-        int fall = (int)((now / 40u + (e > 0 ? 17u : 0u)) % 30u);
-        vs_gfx_rect(ex - 1, hy + 4, 2, fall < 22 ? fall : 22, INK);
     }
-    if (ui.possessed) vs_gfx_rect(cx - 4, hy + 15, 9, 11, INK);
-    else { const int gape = talks ? (int)(now / 110u * 5u % 7u) : 0; vs_gfx_rect(cx - 3, hy + 19 - gape / 2, 7, 2 + gape, INK); }
+}
+/* Her veil: forty-five threads falling from her head, with folds, and the light on its right. The TANK's tail makes it move. */
+static void veil(int cx, int y1, int hy, uint32_t now)
+{
+    const int tide = 40 + (int)vs_tank_view(), t = (int)(now / 11u);
+    for (int l = -22; l <= 22; ++l) {
+        const int py = hy - 47 + l * l / 9;
+        for (int y = py, w = 0; y < y1; ++y) {
+            const int d = y - py, spread = l * (d < 40 ? d / 14 : 3 + (d - 40) / 9) / 4;
+            const int sway = d > 50 ? vs_gfx_isin(d * 2 - t + l * 9) * (d - 50) / 1500 * tide / 128 : 0;
+            if (!(d & 1)) { const int lit = 18 + vs_gfx_isin(l * 27 + d / 2 - t / 4) / 3 + l * 2; w = lit < 6 ? l & 1 : lit < 40 ? 1 : lit < 62 ? 2 : 3; }
+            strand(cx + l * 3 + spread + sway, y, 0, 0, d < 3 ? 3 : w);
+        }
+    }
+}
+/* one eye, too close: the wet of it, veins, a ragged iris, and hair across it */
+static void great_eye(int cx, int cy, uint32_t now)
+{
+    const int blink = (int)(now % 3700u), shut = blink < 120, up = shut ? -14 : 30 + (ducked() ? 5 : 0), lo = 20;
+    const int look = vs_gfx_isin((int)(now / 23u)) / 10 + (int)(vs_gfx_rand() % 3u) - 1, ix = look, iy = -4;
+    oval(cx, cy, 92, 62, BG);
+    for (int x = -78; x <= 78; ++x) {
+        const int k = 4900 - x * x, in = k > 0, t = x / 7;        /* the corners slope to the nose */
+        const int a = (in ? -k * up / 4900 : 0) + t, b = (in ? k * lo / 4900 : 0) + t;
+        for (int y = a + 3; in && y < b; ++y) {
+            const int dx = x - ix, dy = y - iy, d = dx * dx + dy * dy, e = x < 0 ? x + 70 : 70 - x;
+            int l = e / 3 + (y - a - 3) * 2 - (y > b - 5) * 7;     /* the white of it: dark in the corners and under the lid */
+            if (d < 600) l = d > 500 || d < 90 ? 0 : 4 + (dy > 0 ? dy / 3 : 0) + (((dx * 5 / (dy ? dy : 1)) * 7 + (dy * 5 / (dx ? dx : 1)) * 3) & 7) * (d > 170 ? 1 : 2);
+            if ((dx + 9) * (dx + 9) + (dy + 9) * (dy + 9) < 9) l = 16;
+            if (l > bay(x + 80, y + 80)) vs_gfx_pixel(cx + x, cy + y, INK);
+        }
+        for (int c = 0; c < 5; ++c) {                            /* skin: folds over it, bags under it, thinning out */
+            const int f = a - 5 - c * 5 - (in ? k * c / 1100 : 0), u = b + 4 + c * 6 + (in ? k * c / 1500 : 0), z = 78 - c * 7;
+            if (x < -z || x > z) continue;
+            vs_gfx_rect(cx + x, cy + f, 1, c ? 2 - (c > 2) : 4, INK);
+            if (c < 4 && (c < 2 || x & 1)) vs_gfx_rect(cx + x, cy + u, 1, c ? 1 : 2, INK);
+        }
+    }
+    for (int v = 0; v < 14; ++v) {                               /* veins, from the corners in, forking */
+        const int d = v & 1 ? 1 : -1; int y = (v >> 1) * 4 - 13;
+        for (int i = 0; i < 22 + v * 7 % 17; ++i) { y += (vs_gfx_isin(i * 19 + v * 77) > 70) - (vs_gfx_isin(i * 13 + v * 51) > 78); if (!shut) vs_gfx_pixel(cx + d * (60 - i), cy + y * (i + 20) / 40 + d * (60 - i) / 7, BG); }
+    }
+    for (int k = 0; k < 5; ++k) {                                /* it brims over */
+        const int x = k * 21 - 44, y = cy + (4900 - x * x) * lo / 4900 + x / 7, n = 10 + (int)((now / 30u + (unsigned)k * 29u) % 60u);
+        vs_gfx_rect(cx + x - 2, y, 6, n + 2, BG); vs_gfx_rect(cx + x, y - 1, 2, n, INK); vs_gfx_rect(cx + x - 1, y + n - 4, 4, 5, INK);
+    }
+    for (int k = 0; k < 9; ++k)                                  /* her hair, across it */
+        for (int y = -66; y < 78; ++y) { const int x = cx - 84 + k * 9 + (k > 3) * 88 + (k > 3 ? -1 : 1) * (y + 66) * (k * 5 & 7) / 40 + vs_gfx_isin(y + k * 40) / 30; strand(x - 1, cy + y, 4, 1, 1 + (k & 1)); }
+}
+/* looking down the well: courses of stone, and at the bottom somebody looking up */
+static void well(int cx, int cy, uint32_t now)
+{
+    static const uint8_t R[8] = { 66, 54, 45, 38, 32, 28, 25, 22 };
+    oval(cx, cy, 68, 62, BG);
+    for (int i = 0; i < 7; ++i)
+        for (int a = 0; a < 512; ++a) {
+            if ((a + i * 29 + (a * i >> 6)) % (54 - i * 2) < 5) continue;             /* the joints */
+            const int s = (vs_gfx_isin(a / 2) + vs_gfx_isin((a + 1) / 2)) / 2, c = (vs_gfx_isin(a / 2 + 64) + vs_gfx_isin((a + 1) / 2 + 64)) / 2;
+            const int rough = vs_gfx_isin(a * 5 + i * 50) / 70, lit = 15 - i * 2 + (s + c) / 26;   /* light from above her, less the deeper */
+            for (int q = R[i + 1] + 2; q < R[i] + rough; ++q) {
+                const int x = cx + c * q / 127, y = cy + i * i / 3 + s * q * 15 / 2032;
+                if (lit > bay(x, y) || q > R[i] + rough - 2) vs_gfx_pixel(x, y, INK);
+            }
+        }
+    const int y = cy + 13, up = (int)(now / 420u % 4u);          /* she is climbing */
+    oval(cx, y - 1, 21, 20, BG);
+    for (int e = -1; e <= 1; e += 2) {                            /* thin arms, a hand on the stone at each side */
+        const int hx = cx + e * 34, hy = y - 13 - (up == (e > 0 ? 1 : 3)) * 5;
+        for (int k = 0; k < 2; ++k) {                             /* black round it first */
+            const int o = k ? 0 : 2; const uint8_t c = k ? INK : BG;
+            for (int q = 0; q <= 16; ++q) {
+                vs_gfx_rect(cx + e * (8 + q) - 1 - o, y + 15 - q / 2 - o, 3 + 2 * o, 3 + 2 * o, c);
+                vs_gfx_rect(cx + e * (24 + q * 10 / 16) - 1 - o, y + 7 + (hy - y - 7) * q / 16 - o, 3 + 2 * o, 3 + 2 * o, c);
+            }
+            if (!k) oval(hx, hy - 6, 11, 9, BG);
+            else for (int f = -2; f <= 2; ++f) for (int q = 0; q < 11 - f * f; ++q) vs_gfx_rect(hx + f * (3 + q / 5) , hy - q, 1 + (q < 3), 1, INK);
+        }
+    }
+    oval(cx, y, 11, 15, BG); oval(cx, y, 8, 14, INK);
+    for (int e = -1; e <= 1; e += 2) {
+        oval(cx + e * 4, y - 3, 3, 5, BG);
+        for (int l = 0; l < 3; ++l) vs_gfx_rect(cx + e * (11 + l * 3), y - 8 + l * 4, 1, 27 - l * 3, INK);
+    }
+    oval(cx, y + 8, 2, 5, BG);
+}
+/* the howl: her jaw far too low, her hair thrown out */
+static void howl(int cx, int hy, uint32_t now)
+{
+    const int j = (int)(vs_gfx_rand() % 3u), my = hy + 27 + j;
+    oval(cx, hy + 6, 40, 58, BG);
+    skin(cx, hy, 34, -20, 74, 0, 63, -10);                            /* her face, pulled long */
+    for (int e = -1; e <= 1; e += 2) {
+        for (int i = -11; i <= 11; ++i) {                        /* eyes screwed up, falling away outwards */
+            const int h = 8 - i * i / 17, y = hy - 9 + i / 2;
+            if (h > 0) vs_gfx_rect(cx + e * (14 + i), y - h, 1, h * 2, BG);
+            vs_gfx_rect(cx + e * (14 + i), y - h - 3, 1, 2, INK);
+            if (i * i < 82) vs_gfx_rect(cx + e * (14 + i), y - i * i / 40, 1, 2, INK);
+        }
+        for (int k = 0; k < 3; ++k) vs_gfx_rect(cx + e * (3 + k * 2), hy - 28 + k * 2, 1, 12 - k * 2, BG);     /* the brow, knotted */
+        tear(cx + e * 17, hy - 2, 46, now, e + 1, 2);
+    }
+    for (int y = -26; y <= 31; ++y) {                            /* the mouth, far too long */
+        const int w = 15 - y * y / (y < 0 ? 58 : 84) + (vs_gfx_isin(y * 21) > 90);
+        vs_gfx_rect(cx - w - 2, my + y, 2 * w + 5, 1, INK); vs_gfx_rect(cx - w, my + y, 2 * w + 1, 1, BG);
+        if (y > -18 && y < 27) { vs_gfx_pixel(cx - 7 + (y + 18) * (45 - y - 18) / 160 + j / 2, my + y, INK); vs_gfx_pixel(cx + 6 - (y + 18) * (45 - y - 18) / 240, my + y, INK); }   /* strings of spit */
+    }
+    for (int k = -4; k <= 4; ++k) vs_gfx_rect(cx + k * 3 - 1, my - 25 + k * k / 2, 2, 6 - (k & 1), INK);
+    for (int k = -8; k <= 8; ++k) if (k * k > 1) for (int y = -44; y < 70; ++y) {      /* the hair, thrown out from her */
+        const int e = k < 0 ? -1 : 1, u = y + 44, x = cx + k * 3 + e * (13 + u * (66 - u / 3) * (10 + k * e) / 900) + vs_gfx_isin(u * 4 - (int)(now / 2u) + k * 45) * u / 1500;
+        if (u < k * k / 8) continue;
+        strand(x - 1, hy + y, 4, 1, 1 + (k & 1));
+    }
+}
+static const uint32_t bird[21] = {               /* the bluebird, 32 across, the left one in the top bit; the beak is drawn apart, it moves */
+    0x00003f00, 0x0000ffc0, 0x0001ffe0, 0x0003fce0, 0x0003fce0, 0x0003ffe0, 0x0007ffe0, 0x001fffe0, 0x007fffc0, 0x01dfffe0,
+    0x03cfffe0, 0x07e7ffe0, 0x0ff1ffe0, 0x1bf83fc0, 0x31fe3fc0, 0x787eff80, 0xf81fff00, 0xf003fc00, 0xc0009000, 0x00009000,
+    0x0001b000
+};
+static void bluebird(int x, int y, int say)                  /* two pixels to one; say: its beak open */
+{
+    for (int i = 0; i < 21; ++i)
+        for (int k = 0; k < 32; ++k) if (bird[i] << k >> 31) vs_gfx_rect(x + k * 2, y + i * 2, 2, 2, INK);
+    vs_gfx_rect(x + 54, y + 8 - say * 2, 6, 2, INK); vs_gfx_rect(x + 54, y + 10 + say * 2, 6 - say * 2, 2, INK);
+}
+/* she is over to the right, turned to what is on the left; look: how far her eyes do, 0 for shut */
+static void aside(int hx, int hy, int look, uint32_t now)
+{
+    vs_gfx_clear(BG);
+    veil(hx, FLOOR, hy, now);
+    oval(hx, hy, 34, 44, BG);
+    skin(hx, hy, -42, -14, 46, 1, FACE, -10);
+    for (int e = -1; e <= 1; e += 2) if (look) eye(hx + e * 12, hy - 5 + e, 9, 5, look, INK); else lid(hx + e * 12, hy - 5 + e, 8, e, INK);
+    for (int l = 0; l < 9; ++l) for (int y = -44; y < 50; ++y) {        /* the hair, tucked back on that side */
+        const int x = hx + 7 + l * 4 - (y + 44) / 9 + (y < -10 ? 0 : (y + 10) / 4) + vs_gfx_isin(y * 2 + l * 23) / 60;
+        if ((y < -20 && (x - hx) * (x - hx) > 1100 - (y + 20) * (y + 20) * 3 / 2) || x < hx + 20 - y * y / 100) continue;
+        strand(x - 1, hy + y, 4, 1, 1 + (l & 1));
+    }
+}
+/* she speaks to the bluebird, on her finger, and it answers. The bird is blue, the one thing here that is not red, */
+static void sweetly(int cx, int hy, uint32_t now)
+{
+    const int turn = (int)(now / 1400u) & 1, say = (int)(now / 110u * 5u % 7u) / 2, hx = cx + 30, bx = cx - 92, by = hy - 22 + (turn && say > 1 ? -1 : 0);
+    aside(hx, hy, 0, now);
+    for (int i = -8; i <= 8; ++i) { const int x = hx + i - 3, y = hy + 22 - i * i / 11, g = turn || i * i > 30 ? 0 : say; vs_gfx_rect(x, y - 1, 1, 4 + g, INK); vs_gfx_rect(x, y, 1, 2 + g, BG); }   /* a small smile */
+    oval(bx + 34, hy, 40, 34, BG);
+    for (int k = 3; k >= 0; --k) finger(bx + 92 - k * 3, hy + 22 + k * 8, bx + (k ? 48 + k * 3 : 8), -1, k ? 44 : 900);
+    bluebird(bx, by, turn && say > 1);
+    vs_crt_state.x1 = bx + 64; vs_crt_state.y1 = by + 42;
+}
+/* and Vox's sigil: six strokes, each a bend through three points, and the ring. Its 612 by 312 becomes h tall */
+static void sigil(int cx, int y0, int h)
+{
+    static const int16_t S[6][6] = {   /* from, the bend's handle, to: from the staff and its top */
+        { 0, 0, 0, 306, 0, 612 }, { -49, 42, 0, 71, 49, 43 }, { -166, 142, -8, 210, 145, 158 }, { -166, 142, -41, 272, 115, 346 }, { -118, 304, 0, 246, 114, 304 }, { 115, 346, 24, 476, 0, 612 } };
+    for (int i = 0; i < 6 * 129 + 128; ++i) {
+        const int k = i / 129, t = i % 129, u = 128 - t; int x, y;
+        if (k < 6) { const int16_t *s = S[k]; x = (s[0] * u * u + 2 * s[2] * u * t + s[4] * t * t) / 1024; y = (s[1] * u * u + 2 * s[3] * u * t + s[5] * t * t) / 1024; }
+        else { x = -49 * 16 + vs_gfx_isin(t * 2 + 64) * 33 / 8; y = 380 * 16 + vs_gfx_isin(t * 2) * 29 / 8; }
+        vs_gfx_rect(cx + (x * h + 4896 + 612 * 160) / 9792 - 10, y0 + (y * h + 4896) / 9792, 2, 2, INK);
+    }
+}
+static void holding(int cx, int hy, uint32_t now)
+{
+    const int hx = cx + 38, sx = cx - 54, sy = 4 + vs_gfx_isin((int)(now / 9u)) / 60;
+    aside(hx, hy, -3, now);
+    vs_gfx_rect(0, 0, sx + 31, FLOOR, BG);
+    sigil(sx, sy, 112);
+    for (int i = -6; i <= 6; ++i) vs_gfx_rect(hx + i - 3, hy + 21 - i * i / 30, 1, 2, i * i < 30 ? BG : INK);
+    vs_crt_state.x1 = sx + 30; vs_crt_state.y1 = 121;
+    for (int k = 3; k >= 0; --k) for (int e = -1; e <= 1; e += 2) finger(sx + e * (62 - k * 3), 125 + k * 5, sx + e * (5 + k * 8), -e, 160);   /* two open hands under it */
 }
 /* Her other faces, as CUdGEL's character has his */
+enum { SCREAM, CHORUS, EYE, WELL, HOWL, BIRD, SIGIL, FACES };
 static void other_face(int form, int cx, int hy, uint32_t now)
 {
-    if (form == 0) {                                          /* the scream: lit from inside, all hollows */
-        oval(cx, hy + 8, 34, 46, INK);
+    if (form == SCREAM) {                                     /* lit from inside, all hollows */
+        skin(cx, hy, 0, 20, 120, 0, FACE, -10);
         for (int e = -1; e <= 1; e += 2) {
-            oval(cx + e * 14, hy - 6, 9, 7, BG);
-            vs_gfx_rect(cx + e * 14 - 1, hy, 3, 12 + (int)((now / 40u + (unsigned)(e + 1) * 9u) % 26u), BG);
+            oval(cx + e * 13, hy - 7, 9, 8, BG);
+            vs_gfx_rect(cx + e * 13 - 1, hy, 3, 12 + (int)((now / 40u + (unsigned)(e + 1) * 9u) % 26u), BG);
         }
-        oval(cx, hy + 31, 9, 15 + (int)(vs_gfx_rand() % 4u), BG);
-    } else if (form == 1) {                                   /* the chorus: only her, three times */
-        for (int e = -1; e <= 1; ++e) { oval(cx + e * 42, hy, 21, 31, INK); oval(cx + e * 42, hy, 19, 29, BG); her_face(cx + e * 42, hy, now); }
-    } else if (form == 2) {                                   /* one eye, and it is looking */
-        const int look = vs_gfx_isin((int)(now / 9u)) / 9, lid = (now / 90u) % 11u ? 27 : 3;
-        oval(cx, hy + 6, 58, lid, INK);
-        if (lid > 3) { oval(cx + look, hy + 6, 20, 20, BG); oval(cx + look, hy + 6, 9, ducked() ? 16 : 9, INK); }
-    } else                                                    /* the well: no face, only down */
-        for (int i = 0; i < 7; ++i) { const int q = 54 - i * 9 - (int)(now / 45u % 18u); if (q > 0) oval(cx, hy + 6, q, q * 7 / 8, i & 1 ? BG : INK); }
+        oval(cx, hy + 22, 9, 15 + (int)(vs_gfx_rand() % 4u), BG);
+    } else if (form == CHORUS)                                /* only her, three times */
+        for (int e = -1; e <= 1; ++e) { oval(cx + e * 58, hy, 31, 43, BG); her_face(cx + e * 58, hy, now); }
+    else if (form == EYE) great_eye(cx, hy + 6, now);
+    else if (form == WELL) well(cx, hy + 10, now);
+    else if (form == HOWL) howl(cx, hy, now);
+    else if (form == BIRD) sweetly(cx, hy, now);
+    else holding(cx, hy, now);
 }
-
-/* Her veil: thirty-one lines falling from her head and swaying, round a face
- * that is almost nothing. The kick pushes her under and opens her eyes; the
- * tail in the TANK makes the veil move. */
-static int weeper(int cx, int y0, int y1, uint32_t now)   /* returns where her face is */
+/* She Who Weeps, from y0 down to y1. The kick pushes her under. */
+static int weeper(int cx, int y0, int y1, uint32_t now)       /* returns where her face is */
 {
-    int sink = (int)vs_duck_view(), tide = 40 + (int)vs_tank_view(), hy = y0 + 38 + sink / 20;
-    for (int l = -15; l <= 15; ++l) {
-        int a = l < 0 ? -l : l, py = hy - 30 + a * a / 9;
-        for (int y = py; y < y1; ++y) {
-            int d = y - py, spread = l * (d < 40 ? d / 12 : 3 + (d - 40) / 10) / 3;
-            int sway = d > 50 ? vs_gfx_isin(d * 2 - (int)(now / 11u) + l * 9) * (d - 50) / 1500 * tide / 128 : 0;
-            if (a < 12 || y > hy - 20) vs_gfx_hline(cx + l * 3 + spread + sway, y, a > 11 ? 1 : 2, INK);
-        }
-    }
+    const int hy = y0 + 49 + (int)vs_duck_view() / 26;
+    veil(cx, y1, hy, now);
     if (y1 == VS_H)                                           /* at boot, one fold is an iklwa: long blade, thin neck, shaft */
         for (int b = 0; b < 84; ++b) {
             const int d = b + 64, w = b < 50 ? (b < 32 ? b / 7 : (53 - b) / 5) : b > 55;
-            const int x = cx + 1 + vs_gfx_isin(d * 2 - (int)(now / 11u)) * (d - 50) / 1500 * tide / 128;
-            vs_gfx_hline(x - w - 2, y0 + 8 + d, w * 2 + 5, BG);
-            vs_gfx_hline(x - w, y0 + 8 + d, w * 2 + 1, INK);
+            const int x = cx + 1 + vs_gfx_isin(d * 2 - (int)(now / 11u)) * (d - 50) / 1500 * (40 + (int)vs_tank_view()) / 128, y = y0 + 32 + d;
+            vs_gfx_hline(x - w - 2, y, w * 2 + 5, BG);
+            vs_gfx_hline(x - w, y, w * 2 + 1, INK);
         }
-    if (vs_state()->current != 12) { oval(cx, hy, 19, 29, BG); her_face(cx, hy, now); }   /* pattern 13: turned away */
+    if (vs_state()->current != 12) { oval(cx, hy, 33, 43, BG); her_face(cx, hy, now); }   /* pattern 13: turned away */
     return hy;
 }
 /* --- On HOME the moves take the screen (every other page names them in its
@@ -1227,6 +1521,7 @@ static void perf_overlay(uint32_t now)
         }
     }
     if (water > 2) {
+        vs_crt_state.x1 = 0;
         int lv = 224 - water;
         for (int x = 0; x < VS_W; ++x) {
             int ys = lv + vs_gfx_isin(x * 3 + (int)(now / 12u)) * 7 / 127 + vs_gfx_isin(x * 7 - (int)(now / 7u)) * 4 / 127;
@@ -1234,6 +1529,7 @@ static void perf_overlay(uint32_t now)
         }
     }
     if (!pf) return;
+    vs_crt_state.x1 = 0;                                     /* all red under a move */
     const char *word = pf & VS_PERF_WAIL ? "WAIL" : pf & VS_PERF_DESCENT ? "DESCENT" : pf & VS_PERF_DROWN ? "DROWN" : pf & VS_PERF_ENTOMB ? "ENTOMB" : "BLOOM";
     int y = (ui.view == VIEW_HOME ? 92 : 98) + (pf & VS_PERF_DESCENT ? vs_gfx_isin((int)(now / 6u)) * 3 / 127 : 0), tw = vs_gfx_text_bold_width(word, 4);
     vs_gfx_rect(0, y, VS_W, 46, INK);
@@ -1261,7 +1557,6 @@ static void home_filters(void)
     }
 }
 
-enum { FLOOR = 139 };                                        /* on HOME she has the screen down to here */
 static void home_knobs(uint32_t now);
 static void draw_home(uint32_t now)
 {
@@ -1280,12 +1575,12 @@ static void draw_home(uint32_t now)
         const uint32_t ph = now % 11000u;                    /* every 11 s one glitches in, holds, and glitches out */
         if (ph >= 9300u) {
             const int t = (int)(ph - 9300u);
-            form = (int)((now / 11000u * 7u + 1u) % 4u);
+            form = (int)((now / 11000u * 3u + 1u) % FACES);
             edge = t < 280 ? 280 - t : t > 1420 ? t - 1420 : 0;
             if (edge && (int)(vs_gfx_rand() % 280u) < edge) form = -1;
         }
-        if (form < 0 && rage > 40 && (int)(vs_gfx_rand() % 900u) < rage - 40) { form = (int)(vs_gfx_rand() & 3u); edge = rage / 2; }
-        if (ui.possessed) { form = 0; edge = vs_gfx_rand() & 3u ? 0 : 200; }   /* DESCENT: the scream holds */
+        if (form < 0 && rage > 40 && (int)(vs_gfx_rand() % 900u) < rage - 40) { form = (int)(vs_gfx_rand() % FACES); edge = rage / 2; }
+        if (ui.possessed) { form = SCREAM; edge = vs_gfx_rand() & 3u ? 0 : 200; }   /* DESCENT: the scream holds */
         if (form >= 0) other_face(form, cx, hy, now);
     }
     if (rage > 24) glitch_rows(0, FLOOR, rage / 24, rage / 12);
@@ -1324,11 +1619,6 @@ static void home_knobs(uint32_t now)
 /* --- Boot: she stands there, the name comes up through her, then both sink.
  * Then a bluebird drops onto a branch and says the words as they are typed,
  * as CUdGEL types its creed. They stay until BOOT_MS. --- */
-static const uint32_t bird[21] = {               /* 32 across, the left one in the top bit; the beak is drawn apart, it moves */
-    0x00003f00, 0x0000ffc0, 0x0001ffe0, 0x0003fce0, 0x0003fce0, 0x0003ffe0, 0x0007ffe0, 0x001fffe0, 0x007fffc0, 0x01dfffe0,
-    0x03cfffe0, 0x07e7ffe0, 0x0ff1ffe0, 0x1bf83fc0, 0x31fe3fc0, 0x787eff80, 0xf81fff00, 0xf003fc00, 0xc0009000, 0x00009000,
-    0x0001b000
-};
 static void draw_boot(uint32_t now)
 {
     uint32_t t = now - ui.boot_start;
@@ -1341,11 +1631,9 @@ static void draw_boot(uint32_t now)
                 if (n > 0) x = vs_gfx_text(x, y, ch, INK, 2);
                 if (n == 1) say = *p & 1;                    /* every vowel is odd: its beak opens on it */
             }
-        vs_crt_state.blue = 320;
+        vs_crt_state.x1 = VS_W; vs_crt_state.y1 = 65;
         y = t < 6400u ? 25 - (int)(6400u - t) / 5 : 25;
-        for (int i = 0; i < 21; ++i)
-            for (int k = 0; k < 32; ++k) if (bird[i] << k >> 31) vs_gfx_rect(88 + k * 2, y + i * 2, 2, 2, INK);
-        vs_gfx_rect(142, y + 8 - say * 2, 6, 2, INK); vs_gfx_rect(142, y + 10 + say * 2, 6 - say * 2, 2, INK);
+        bluebird(88, y, say);
         vs_gfx_rect(60, 65, 120, 2, INK);
         return;
     }
@@ -1376,7 +1664,7 @@ void vs_ui_draw(uint32_t now)
     ++ui.frame;
     if (ui.boot_start == 0xffffffffu) ui.boot_start = now;
     vs_crt_state.invert = (int32_t)(ui.seam_until - now) > 0 && ((now / 90u) % 3u) != 0;
-    vs_crt_state.shake = vs_crt_state.blue = 0;
+    vs_crt_state.shake = vs_crt_state.x1 = 0;
     int run = vs_running();
     if (ui.was_running && !run) ui.stopped_at = now;
     if (!ui.stopped_at) ui.stopped_at = now;

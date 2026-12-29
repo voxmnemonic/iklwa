@@ -984,7 +984,7 @@ static const char *she_says(uint32_t now, int *speaking)
     const char *talk = her_mood(now);
     if (talk) return talk;
     if (!vs_running()) {
-        if (now - ui.stopped_at > 120000u) { *speaking = 0; return "Z Z Z"; }
+        if (now - ui.stopped_at > 120000u) { *speaking = 0; return "AWAITING DESCENT"; }
         if (!ui.ever_played) return "SHE IS WAITING.\nPRESS PLAY.";
         return "LISTEN.\nIT IS STILL RINGING.";
     }

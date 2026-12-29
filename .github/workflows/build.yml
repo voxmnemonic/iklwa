@@ -106,6 +106,10 @@ jobs:
           & "$env:FM1_PI32_TOOLCHAIN\bin\llvm-objdump.exe" -d --no-show-raw-insn build/fm1-synth/build/dx7/sdk.elf 2>$null | Set-Content $dis
           python tools/check_audio_ram.py $dis 2>&1 | Tee-Object -FilePath out/ram-check.txt
           if ($LASTEXITCODE) { throw 'the audio path is not all in RAM' }
+          $sym = Join-Path $env:RUNNER_TEMP 'firmware-symbols.txt'
+          & "$env:FM1_PI32_TOOLCHAIN\bin\llvm-nm.exe" --print-size build/fm1-synth/build/dx7/sdk.elf | Set-Content $sym
+          python tools/check_stock_voices.py $dis $sym
+          if ($LASTEXITCODE) { throw 'something can run the stock voices, which are not in the image' }
 
       - name: Audio-path cost report
         if: always()
