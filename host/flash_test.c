@@ -23,7 +23,8 @@ int fm1_flash_write(uint32_t o, const void *d, size_t n)
 /* panel/LCD stubs */
 void fm1_controls_init(void) {}
 void fm1_controls_read(struct fm1_controls *c) { memset(c, 0, sizeof *c); }
-void fm1_led_set(unsigned k, int on) { (void)k; (void)on; }
+static uint8_t lamp[41];
+void fm1_led_set(unsigned k, int on) { lamp[k] = (uint8_t)on; }
 void fm1_screen_init(void) {}
 int fm1_screen_pending(void);
 void fm1_screen_fill(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
@@ -234,7 +235,11 @@ int main(void)
     MSG(0xc9, 6); CHECK(st->current == 6, "PATTERN: FOLLOW");
     MSG(0x92, 45, 100); vs_render(buf, 128); CHECK(vs_track_hits(0) + vs_track_hits(1) + vs_track_hits(2) == h0 + 1, "channel 3 plays the DRONE");
     MSG(0x82, 45, 0);
+    memset(lamp, 7, sizeof lamp);
     groove_screen_control(); groove_screen_control();
+    {   /* for dark rooms: a button is lit unless it is the active one; the note keys show the steps as they are */
+        uint8_t on[41]; vs_ui_leds(on);
+        for (int i = 0; i < 41; ++i) CHECK(lamp[i] == (i < 14 ? !on[i] : on[i]), "the button lights are not the inverse of what is active"); }
     printf("flash, project slots + MIDI glue: all checks passed (state %zu bytes, slot %u bytes)\n",
            sizeof(struct vs_state), (unsigned)VS_SLOT_BYTES);
     return 0;
