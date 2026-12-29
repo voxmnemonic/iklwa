@@ -190,8 +190,7 @@ void vs_pattern_select(unsigned index);            /* queued to bar end if runni
 unsigned vs_pattern_pending(void);                 /* 0xff when none */
 void vs_pattern_copy(unsigned to);                 /* the current one, its locks, moves and sound */
 unsigned vs_pattern_live(void);                    /* whose sound the state holds: the current one, a moment later */
-void vs_record_hit(unsigned track, unsigned accent); /* quantized live record */
-void vs_record_note(unsigned track, unsigned accent, unsigned note);   /* with its note */
+void vs_record_note(unsigned track, unsigned accent, unsigned note);   /* quantized live record; vs_hold makes it longer */
 
 /* Pitch bends. By hand: dir -1, 0, 1 takes a track RANGE down or up for as long
  * as it is held. In the pattern: every step of BASS and LEAD has a level, -3..3:

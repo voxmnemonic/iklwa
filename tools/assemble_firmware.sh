@@ -23,7 +23,7 @@ GIT_CLONE_FLAGS="-c core.autocrlf=false"
 sources() {
   mkdir -p "$OUT/app/velvet"
   cp "$HERE"/engine/vs_engine.c "$HERE"/engine/vs_engine.h "$HERE"/ui/vs_gfx.c "$HERE"/ui/vs_gfx.h "$HERE"/ui/vs_ui.h \
-     "$HERE"/ui/vs_draw.h "$HERE"/firmware/vs_midi.h "$OUT/app/velvet/"
+     "$HERE"/ui/vs_draw.h "$HERE"/firmware/vs_midi.h "$HERE"/firmware/fm1_mirror.h "$OUT/app/velvet/"
   # The panel UI runs only in the control loop, so it is compiled inside
   # app/screen.c, the unit Build.ps1 builds with -Oz (size) instead of -O2.
   # A non-.c name keeps Build.ps1 from also compiling it on its own.
@@ -127,32 +127,22 @@ print("patched audio.c, midi_router.c, version.h")
 PY
 
 # 3. The stock DX7 factory bank (128 voices, ~10 KB of flash and a 16 KB RAM
-# copy) is never played, since the synth renders the audio. Keep one
-# voice, served for every program, to make room.
+# copy) is never played, since the synth renders the audio. None of it goes in:
+# one blank voice of our own (128 zeros) answers for every program.
 "$PY" - "$OUT" <<'PY'
-import sys, pathlib, re
+import sys, pathlib
 root = pathlib.Path(sys.argv[1]) / "app"
-inc = (root / "fm_factory.inc").read_text(encoding="utf-8")
-data = [int(x) for x in re.search(r"factory_packed\[\] = \{(.*?)\};", inc, re.S).group(1).replace("\n", " ").split(",") if x.strip()]
-out, at = [], 0
-while len(out) < 128:                      # the same decoder as fm_factory.c
-    t = data[at]; at += 1
-    if t < 128: out.append(t); continue
-    low = data[at]; at += 1; dist = low & 127
-    if low & 128: dist |= data[at] << 7; at += 1
-    for _ in range(t - 128 + 3): out.append(out[-dist])
-voice = out[:128]
-assert all(v < 128 for v in voice)
 (root / "fm_factory.inc").write_text(
-    "/* The first factory voice only (see assemble_firmware.sh). */\n"
-    "static const uint8_t factory_packed[] = {\n    " + ",".join(map(str, voice)) + "\n};\n", encoding="utf-8")
+    "/* One blank voice, no factory data (see assemble_firmware.sh). */\n"
+    "/* packed: a 0, then 127 more copied from one byte back */\n"
+    "static const uint8_t factory_packed[] = { 0, 252, 1 };\n", encoding="utf-8")
 c = (root / "fm_factory.c").read_text(encoding="utf-8")
 for old, new in [("static uint8_t factory_raw[FM1_FM_PROGRAMS*128];", "static uint8_t factory_raw[128];"),
                  ("return factory_raw+(program%FM1_FM_PROGRAMS)*128;", "(void)program; return factory_raw;")]:
     if old not in c: sys.exit(f"patch failed: fm_factory.c: {old!r}")
     c = c.replace(old, new, 1)
 (root / "fm_factory.c").write_text(c, encoding="utf-8", newline="")
-print("factory bank cut to one voice")
+print("factory bank replaced by one blank voice")
 PY
 
 echo "assembled: $OUT"

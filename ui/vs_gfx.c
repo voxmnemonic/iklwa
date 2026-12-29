@@ -2,6 +2,15 @@
  * IKLwA: framebuffer, drawing primitives and bitmap font. */
 #include "vs_gfx.h"
 
+/* Built for size: this unit is otherwise -O2 (Build.ps1), which only the LCD's rows need */
+#if defined(__clang__)
+#define SMALL __attribute__((minsize, noinline))
+#define VS_NO_UNROLL _Pragma("clang loop unroll(disable)")
+#else
+#define SMALL
+#define VS_NO_UNROLL
+#endif
+
 uint8_t vs_fb[VS_STRIDE * VS_H] __attribute__((aligned(4)));
 struct vs_crt vs_crt_state;
 
@@ -37,7 +46,7 @@ static const uint8_t font[64][5] = {
 };
 
 static uint32_t rng = 0x9e3779b9u;
-uint32_t vs_gfx_rand(void)
+SMALL uint32_t vs_gfx_rand(void)
 {
     rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
     return rng;
@@ -48,7 +57,7 @@ static const int8_t sin64[65] = {
     90,92,94,96,98,100,102,104,106,107,109,111,112,113,115,116,117,118,120,121,122,122,123,124,
     125,125,126,126,126,127,127,127,127
 };
-int vs_gfx_isin(int phase)
+SMALL int vs_gfx_isin(int phase)
 {
     phase &= 255;
     if (phase < 64) return sin64[phase];
@@ -57,19 +66,19 @@ int vs_gfx_isin(int phase)
     return -sin64[256 - phase];
 }
 
-void vs_gfx_clear(uint8_t c)
+SMALL void vs_gfx_clear(uint8_t c)
 {
     for (int i = 0; i < VS_STRIDE * VS_H; ++i) vs_fb[i] = c ? 0xff : 0;
 }
 int vs_gfx_get(int x, int y) { return vs_fb[y * VS_STRIDE + (x >> 3)] >> (x & 7) & 1; }
-void vs_gfx_pixel(int x, int y, uint8_t c)
+SMALL void vs_gfx_pixel(int x, int y, uint8_t c)
 {
     if ((unsigned)x >= VS_W || (unsigned)y >= VS_H) return;
     uint8_t *p = &vs_fb[y * VS_STRIDE + (x >> 3)];
     const int bit = 1 << (x & 7);
     *p = (uint8_t)(c ? *p | bit : *p & ~bit);
 }
-void vs_gfx_rect(int x, int y, int w, int h, uint8_t c)
+SMALL void vs_gfx_rect(int x, int y, int w, int h, uint8_t c)
 {
     if (x < 0) { w += x; x = 0; }
     if (y < 0) { h += y; y = 0; }
@@ -86,14 +95,14 @@ void vs_gfx_rect(int x, int y, int w, int h, uint8_t c)
         if (n) p[n] = (uint8_t)((p[n] & ~m1) | (v & m1));
     }
 }
-void vs_gfx_hline(int x, int y, int w, uint8_t c) { vs_gfx_rect(x, y, w, 1, c); }
-void vs_gfx_vline(int x, int y, int h, uint8_t c) { vs_gfx_rect(x, y, 1, h, c); }
-void vs_gfx_frame(int x, int y, int w, int h, uint8_t c)
+SMALL void vs_gfx_hline(int x, int y, int w, uint8_t c) { vs_gfx_rect(x, y, w, 1, c); }
+SMALL void vs_gfx_vline(int x, int y, int h, uint8_t c) { vs_gfx_rect(x, y, 1, h, c); }
+SMALL void vs_gfx_frame(int x, int y, int w, int h, uint8_t c)
 {
     vs_gfx_hline(x, y, w, c); vs_gfx_hline(x, y + h - 1, w, c);
     vs_gfx_vline(x, y, h, c); vs_gfx_vline(x + w - 1, y, h, c);
 }
-void vs_gfx_line(int x0, int y0, int x1, int y1, uint8_t c)
+SMALL void vs_gfx_line(int x0, int y0, int x1, int y1, uint8_t c)
 {
     int dx = x1 > x0 ? x1 - x0 : x0 - x1, sx = x0 < x1 ? 1 : -1;
     int dy = y1 > y0 ? y0 - y1 : y1 - y0, sy = y0 < y1 ? 1 : -1;
@@ -107,42 +116,32 @@ void vs_gfx_line(int x0, int y0, int x1, int y1, uint8_t c)
     }
 }
 
-int vs_gfx_text(int x, int y, const char *s, uint8_t c, int scale)
+/* bold: each font pixel one pixel wider, one more pixel between letters */
+SMALL static int text(int x, int y, const char *s, uint8_t c, int scale, int bold)
 {
     for (; *s; ++s) {
         const uint8_t *g = glyph((unsigned char)*s);
         for (int col = 0; col < 5; ++col)
             for (int row = 0; row < 8; ++row)
                 if (g[col] >> row & 1)
-                    vs_gfx_rect(x + col * scale, y + row * scale, scale, scale, c);
-        x += 6 * scale;
+                    vs_gfx_rect(x + col * scale, y + row * scale, scale + bold, scale, c);
+        x += 6 * scale + bold;
     }
     return x;
 }
-/* Heavy type: each font pixel one pixel wider, one more pixel between letters. */
-int vs_gfx_text_bold(int x, int y, const char *s, uint8_t c, int scale)
-{
-    for (; *s; ++s) {
-        const uint8_t *g = glyph((unsigned char)*s);
-        for (int col = 0; col < 5; ++col)
-            for (int row = 0; row < 8; ++row)
-                if (g[col] >> row & 1)
-                    vs_gfx_rect(x + col * scale, y + row * scale, scale + 1, scale, c);
-        x += 6 * scale + 1;
-    }
-    return x;
-}
-int vs_gfx_text_bold_width(const char *s, int scale)
+int vs_gfx_text(int x, int y, const char *s, uint8_t c, int scale) { return text(x, y, s, c, scale, 0); }
+int vs_gfx_text_bold(int x, int y, const char *s, uint8_t c, int scale) { return text(x, y, s, c, scale, 1); }
+SMALL int vs_gfx_text_bold_width(const char *s, int scale)
 {
     int n = 0; while (s[n]) ++n;
     return n ? n * (6 * scale + 1) - scale : 0;
 }
-int vs_gfx_text_width(const char *s, int scale)
+SMALL int vs_gfx_text_width(const char *s, int scale)
 {
     int n = 0; while (s[n]) ++n;
     return n ? n * 6 * scale - scale : 0;
 }
-void vs_gfx_text_center(int cx, int y, const char *s, uint8_t c, int scale)
+SMALL void vs_gfx_text_center(int cx, int y, const char *s, uint8_t c, int scale)
 {
     vs_gfx_text(cx - vs_gfx_text_width(s, scale) / 2, y, s, c, scale);
 }
@@ -156,6 +155,19 @@ static int shown(int y, int x)
 void vs_gfx_row_rgb565(int y, uint16_t *out)
 {
     for (int x = 0; x < VS_W; ++x) out[x] = !shown(y, x) ? 0 : x + y * 4 < vs_crt_state.blue ? 5 << 11 | 27 << 5 | 31 : 214 >> 3 << 11 | 6 >> 3;
+}
+
+/* The same as 0 and 1, a byte a pixel, each one XOR the pixel above it (above = 0: as it is). For the mirror. */
+void vs_gfx_row_diff(int y, int above, uint8_t *out)
+{
+    const uint8_t *p = &vs_fb[y * VS_STRIDE], *q = above ? p - VS_STRIDE : 0;
+    VS_NO_UNROLL
+    for (int x = 0; x < VS_W; ++x) {
+        int sx = x - vs_crt_state.shake;
+        if (sx < 0) sx = 0;
+        if (sx >= VS_W) sx = VS_W - 1;
+        out[x] = (uint8_t)((q ? p[sx >> 3] ^ q[sx >> 3] : p[sx >> 3] ^ -vs_crt_state.invert) >> (sx & 7) & 1);
+    }
 }
 
 #if !defined(__GCC_PI32V2__)   /* host and browser only */
