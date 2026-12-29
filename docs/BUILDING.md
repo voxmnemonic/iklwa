@@ -5,7 +5,8 @@
 ```
 engine/     vs_engine.[ch]   sound, sequencer, stock projects and built-in sounds (fixed-point C)
 ui/         vs_ui.[ch]       panel logic; vs_draw.h every screen; vs_gfx.[ch] framebuffer, font, palette
-firmware/   screen.c         FM-1 glue: flash storage, LCD, LEDs; vs_midi.h is MIDI in
+firmware/   screen.c         FM-1 glue: flash storage, LCD, LEDs; vs_midi.h is MIDI in;
+                             fm1_mirror.h sends the screen over USB when a computer asks
 host/                        tests that run on a PC
 web/                         the browser build; two-box/ plays it with CUdGEL
                              bluetooth-test.html: a computer plays CUdGEL's part over Bluetooth MIDI, and times the answers
@@ -17,8 +18,8 @@ tools/      assemble_firmware.sh, run_tests.sh, doc_screens.sh, and the checks t
 ## Tests
 
 `tools/run_tests.sh` (Linux, gcc and clang, under a minute; downloads fm1_open on the first run) runs every host check side by
-side: the stock projects, the TANK, the voices, the bends, the built-in sounds, HOME's knobs, the sequencer, the patterns' sounds, the clock, every
-screen, saves and MIDI, under ASan/UBSan, and a type-check of the assembled device tree. `tools/run_tests.sh seq clock` runs only
+side: the stock projects, the TANK, the voices, the bends, the built-in sounds, HOME's knobs, the sequencer, the patterns' sounds, recording, the clock, every
+screen, the screen mirror, saves and MIDI, under ASan/UBSan, and a type-check of the assembled device tree. `tools/run_tests.sh seq clock` runs only
 those two. Each one's output is in `build/logs/`.
 
 **The sound is pinned.** `host/golden_test.c` holds a checksum of each stock project and of each track's built-in sounds. If one

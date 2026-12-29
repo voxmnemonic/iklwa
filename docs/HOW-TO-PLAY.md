@@ -201,8 +201,9 @@ setting stays as it is, so a save keeps what you set.
 
 - **Tap EDIT** for **KEYS:** the white keys play the selected track. **K1** key, **K2** scale, **K3** octave, **K4** track. A
   held key holds the note. Tap EDIT again for the grid with the keyboard still on, and once more to turn it off.
-- **REC** turns on live mode. With PLAY on too, what you play on KEYS is recorded. On the grid, black keys 1-3 play and
-  record the tracks.
+- **REC** turns on live mode. With PLAY on too, what you play on KEYS is recorded, on the nearest step. BASS and LEAD
+  notes are as long as you hold the key, in whole steps: up to once around the track, and from 32 steps on, until the next note.
+  DRONE notes always hold until the next one. On the grid, black keys 1-3 play and record the tracks, one step at a time.
 
 Hold these for as long as you want them:
 
@@ -310,6 +311,7 @@ also at the bottom of the grid and the other pages. If he falls silent, she says
 | Channels 1-3, pitch bend | Bends that track, as far as its RANGE |
 | Channel 10, notes 36-43 | Eight drums that duck the sound; they make no sound here. 36 is the kick |
 | Channel 10, CC 102-105 | Hold BLOOM, ENTOMB, DROWN, DESCENT (64 and up is held) |
+| Channel 10, CC 109 | Over USB: 2 starts sending the screen, 1 every second keeps it going, 0 stops it |
 | Channel 10, CC 107 | Answers with CC 108 and the same value, so the other end knows it is IKLwA |
 
 ---

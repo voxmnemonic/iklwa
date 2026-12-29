@@ -1,7 +1,7 @@
 # The stage mirror
 
 An SD card for a Raspberry Pi 5 or a Pi 3 (B or B+) that puts the FM-1s' screens on a TV. It shows one FM-1 at a time and changes over at random moments.
-Both need a build with the mirror in it (branch `claude/project-thread-quysry` here and in CUdGEL).
+IKLwA has the mirror in it from the version after v1.2.0. CUdGEL needs a test build (branch `claude/project-thread-quysry` there).
 
 ## Use it
 

@@ -2,9 +2,16 @@
 
 ## Unreleased
 
-- **Stage mirror:** an SD card image for a Raspberry Pi 5 or 3 that shows the FM-1s' screens on a TV, one at a time (`pi-mirror/`). It needs
-  a build with the mirror in it. It also passes CUdGEL's clock to IKLwA over USB, plays both
-  boxes' sound over HDMI, and records each to a USB stick. This firmware is unchanged.
+- **Stage mirror:** an SD card image for a Raspberry Pi 5 or 3 that shows the FM-1s' screens on a TV, one at a time (`pi-mirror/`). It
+  also passes CUdGEL's clock to IKLwA over USB, plays both boxes' sound, and records each to a USB stick. CUdGEL needs a build with
+  the mirror in it.
+- **Held notes stay held when you record them.** With KEYS, REC and PLAY on, a BASS or LEAD note is now recorded as long as you hold
+  the key. Before, every one became a single step, however long you held it. DRONE notes still hold until the next one.
+- Fixed: recorded notes landed one step late, which also cut off the note you were holding. They now land on the step you played.
+- **The screen on a TV or computer:** plugged in over USB, IKLwA can show its screen on the Raspberry Pi stage mirror. It sends
+  nothing until the Pi asks.
+- The colored stripes at start-up are gone, to make room.
+- Notes already in your projects stay as they are. Projects and sounds are saved as before.
 
 ## v1.2.0
 
