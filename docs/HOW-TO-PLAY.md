@@ -27,6 +27,10 @@ themselves, or press any key to skip to the grid. Then press **PLAY**. The first
 | **K1-K4** | The four knobs. The screen labels what each one changes, and when you turn one the bottom line says what it does. Turn one quickly and it moves further |
 | **SEQ, ENV, FX, GLO, LFO, ARP, SCL, EDIT, SAVE, HOME** | Open the pages below. A quick tap opens a page; holding the button while you press a key does something else |
 
+**The lights:** every button is lit, so you can find them in the dark, and the one in use goes dark. That is the page you are on,
+PLAY while it runs, REC while it records and EDIT while KEYS is on. The white keys light for the steps that play, and a black key
+for the track you picked.
+
 ## The stock projects
 
 | | Project | What it is | Patterns |
