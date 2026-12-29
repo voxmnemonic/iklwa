@@ -4,6 +4,10 @@
 
 - **WAIL**, a new held move: press FX and hold a track's black key (LEAD's is 2). The track climbs an octave in two bars while the TANK
   swells. Let go and it drops back onto a hard hit.
+- **Choose for each song whether CUdGEL's punch-ins play here too:** PUNCH-IN on the LINK page (GLO twice, K4; it was called MOVES).
+  OWN keeps them on the drums, SHARED plays them on both. New projects and the stock projects now start on OWN. Projects you saved
+  keep their setting, which is SHARED unless you changed it.
+- **REC now lights like PLAY:** dark until you press it, lit while it is on.
 
 ## v1.3.0
 

@@ -1029,7 +1029,7 @@ VS_CTRL static void kit_defaults(void)
         for (unsigned i = 0; i < 2; ++i) { st.lfo[t][i][1] = 3; st.lfo[t][i][2] = 64; }
     bend_defaults(&st);
     st.slot = 0xff;
-    st.link = VS_LINK_CLOCK | VS_LINK_PATTERN | VS_LINK_MOVES;
+    st.link = VS_LINK_CLOCK | VS_LINK_PATTERN;        /* CUdGEL's punch-ins only if asked for: they blur the patterns */
     for (unsigned q = 0; q < VS_PATTERNS; ++q)
         for (unsigned i = 0; i < VS_LOCKS; ++i) st.lock[q][i].step = 0xff;
     kit_all(&st);
