@@ -995,28 +995,69 @@ static void knob_card(uint32_t now)
     int f = v * 188 / max; if (f > 0) vs_gfx_rect(26, y0 + h - 26, f > 188 ? 188 : f, 10, BG);
 }
 
-/* --- MIXER (ARP tap): K1 picks, K2 sets. The speckle is what the duck takes. --- */
+/* --- MIXER (ARP tap): K1 picks, K2 sets. A spear each, standing as high as
+ * the level: the sound fills the blade, the duck drives it into the ground (a
+ * mark stays where it stood), a mute leaves only its outline. c on b: the
+ * colors, swapped where K1 is. --- */
+#define MIX_N 6                                  /* the tracks, then the chorus, the TANK and the main output */
+#define MIX_W (VS_W / MIX_N)
+#define MIX_Y 205                                /* the ground */
+static const char *mix_name(int t)
+{
+    static const char *const nm[3] = { "CHOR", "TANK", "MAIN" };
+    return t < VS_TRACKS ? vs_track_name((unsigned)t) : nm[t - VS_TRACKS];
+}
+static int mix_level(int t)
+{
+    static const uint8_t mp[3] = { VS_M_CHRET, VS_M_TRET, VS_M_OUT };
+    return t < VS_TRACKS ? vs_state()->param[t][VS_LEVEL] : vs_state()->mparam[mp[t - VS_TRACKS]];
+}
+static void spear(int t, int x, int off, uint8_t c, uint8_t b, uint32_t now)
+{
+    enum { L = 50 };                             /* the blade */
+    const struct vs_state *s = vs_state();
+    const int duck = (int)vs_duck_view(), d = t < VS_TRACKS ? duck * s->param[t][VS_DUCK] / 127 : t == 4 ? duck * s->mparam[VS_M_DKTANK] / 127 : 0;
+    const int cx = x + MIX_W / 2, y0 = MIX_Y - 58 - mix_level(t) * 80 / 127, y = y0 + d * 40 / 255;
+    int a = 0;                                   /* what it sounds: the chorus is what the tracks send it */
+    if (t < VS_TRACKS) a = (int)vs_track_activity((unsigned)t);
+    else if (t == 4) a = tank_level();
+    else if (t == 5) a = (int)vs_output_peak();
+    else for (int i = 0; i < VS_TRACKS; ++i) a += (int)vs_track_activity((unsigned)i) * s->param[i][VS_CHO] / 127;
+    if (a > 255) a = 255;
+    const int fill = L - a * L / 255;
+    for (int j = 0; j < L && y + j < MIX_Y; ++j) {
+        const int hw = j < 34 ? j * (76 - j) / 145 : (L - j) * 9 / 16 + 1;
+        if (off) { vs_gfx_pixel(cx - hw, y + j, c); vs_gfx_pixel(cx + hw, y + j, c); continue; }
+        vs_gfx_hline(cx - hw, y + j, 2 * hw + 1, c);
+        if (j < fill) for (int i = 1 - hw; i < hw; ++i) if (i > 0 ? (i * 2 + j) % 7 : (i + j) & 1) vs_gfx_pixel(cx + i, y + j, b);
+        vs_gfx_pixel(cx, y + j, j < fill ? c : b);
+    }
+    if (off) { for (int j = y + L; j < MIX_Y; j += 3) vs_gfx_pixel(cx, j, c); return; }
+    if (d > 20) for (int j = 0; j < 14; ++j) { vs_gfx_pixel(cx - j / 2, y0 + j, c); vs_gfx_pixel(cx + j / 2, y0 + j, c); }
+    for (int j = 0; y + L + j < MIX_Y; ++j) {    /* the shaft, bound under the blade */
+        vs_gfx_hline(cx - 2, y + L + j, 5, c);
+        if (j > 14) vs_gfx_pixel(cx, y + L + j, b); else if (j & 1) vs_gfx_hline(cx - 1, y + L + j, 3, b);
+    }
+    if (y + L < MIX_Y) vs_gfx_rect(cx - 4, y + L - 1, 9, 3, c);
+    for (int i = -13; i <= 13; ++i) { const int h = (170 - i * i) / 34 + (i & 1); if (h > 0) vs_gfx_vline(cx + i, MIX_Y - h, h, c); }
+    const int r = y + L + (int)((now / 14u + (uint32_t)t * 37u) % 90u);   /* a drop on its way down */
+    if (a > 30 && r < MIX_Y - 6) vs_gfx_rect(cx + 4, r, 2, 4, c);
+}
 static void draw_mixer(uint32_t now)
 {
-    struct vs_state *s = vs_state();
-    top("MIXER  LEVELS", now);
-    vs_gfx_text(4, 21, "K1 PICK TRACK", INK, 1);
-    vs_gfx_text(VS_W - 4 - vs_gfx_text_width("K2 LEVEL", 1), 21, "K2 LEVEL", INK, 1);
-    static const char *const nm[3] = { "CHOR", "TANK", "MAIN" };
-    static const uint8_t mp[3] = { VS_M_CHRET, VS_M_TRET, VS_M_OUT };
-    int duck = (int)vs_duck_view();
-    for (int t = 0; t < 6; ++t) {
-        int y = 34 + t * 31, sel = t == ui.mix_cur, tr = t < VS_TRACKS;
-        int v = tr ? s->param[t][VS_LEVEL] : s->mparam[mp[t - VS_TRACKS]];
-        int dk = tr ? duck * s->param[t][VS_DUCK] / 127 : t == 4 ? duck * s->mparam[VS_M_DKTANK] / 127 : 0;
-        uint8_t c = sel ? BG : INK;
-        if (sel) vs_gfx_rect(0, y, VS_W, 29, INK);
-        vs_gfx_text_bold(4, y + 7, tr ? vs_track_name((unsigned)t) : nm[t - VS_TRACKS], c, 2);
-        char b[8]; sint(b, v, 1); bold_right(VS_W - 4, y + 7, b, c, 2);
-        vs_gfx_frame(76, y + 8, 112, 13, c);
-        int f = v * 112 / 127, left = f * (255 - dk) / 255;
-        if (left > 0) vs_gfx_rect(76, y + 8, left, 13, c);
-        for (int x = left; x < f; ++x) for (int q = 0; q < 13; ++q) if ((x + q) & 1) vs_gfx_pixel(76 + x, y + 8 + q, c);
+    const struct vs_state *s = vs_state(); const int sel = ui.mix_cur; char b[8];
+    top("MIXER  K1 PICK K2 SET", now);
+    vs_gfx_rect(0, 18, VS_W, 30, INK);
+    vs_gfx_text_bold(6, 22, mix_name(sel), BG, 3);
+    if (sel < VS_TRACKS && (s->mute >> sel & 1)) vs_gfx_text_bold(112, 25, "MUTED", BG, 2);
+    sint(b, mix_level(sel), 1); bold_right(VS_W - 6, 22, b, BG, 3);
+    banner_rot(18, 48, VS_W);
+    for (int t = 0; t < MIX_N; ++t) {
+        const int x = t * MIX_W, on = t == sel, off = t < VS_TRACKS && (s->mute >> t & 1);
+        if (on) vs_gfx_rect(x, 49, MIX_W, MIX_Y - 48, INK);
+        spear(t, x, off, on ? BG : INK, on ? INK : BG, now);
+        if (on) vs_gfx_rect(x, MIX_Y + 1, MIX_W, 18, INK);
+        vs_gfx_text(x + (MIX_W + 1 - vs_gfx_text_width(mix_name(t), 1)) / 2, MIX_Y + 7, mix_name(t), on ? BG : INK, 1);
     }
     bottom_her(now);
 }

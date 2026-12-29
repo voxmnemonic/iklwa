@@ -198,7 +198,11 @@ setting stays as it is, so a save keeps what you set.
 
 ## Mixer (tap ARP)
 
-**K1** picks a track, the chorus, the TANK or the main output, and **K2** sets how loud it is.
+<img src="screens/mixer.png" width="240" alt="The MIXER: a spear each for BASS, LEAD, DRONE, CHOR, TANK and MAIN">
+
+**K1** picks a track, the chorus, the TANK or the main output, and **K2** sets how loud it is, shown at the top.
+The higher the spear stands, the louder. Its blade fills with the sound, CUdGEL's kick drives it into the ground where the duck is on
+(a mark shows where it stood), and a muted track is only a dotted outline.
 
 ## Playing live
 
