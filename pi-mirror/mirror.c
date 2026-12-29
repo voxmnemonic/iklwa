@@ -57,7 +57,7 @@ static const char *const OUTPUT[] = { "auto", "480p", "720p", "1080p" };
 static const char *const SHOW[] = { "both", "cudgel", "iklwa" };
 static const char *const MOOD[] = { "off", "low", "high" };
 static const char *const ONOFF[] = { "off", "on" };
-static struct { int color, size, right, down, tv, output, smin, smax, show, messages, glitch, mood, midi, sound, sound_tv, record; } set = { 0, 88, 0, 0, 0, 0, 10, 40, 0, 1, 1, 2, 1, 1, 1, 1 };
+static struct { int color, size, right, down, tv, output, smin, smax, show, messages, glitch, mood, midi, sound, sound_tv, record, jack_ms; } set = { 0, 88, 0, 0, 0, 0, 10, 40, 0, 1, 1, 2, 1, 1, 1, 1, 50 };
 static const struct { const char *name; int *v; const char *const *word; int lo, hi; const char *help; } SETTING[] = {
     { "switch_min", &set.smin, 0, 1, 3600, "Seconds each FM-1 stays on the TV: a random time between these two" },
     { "switch_max", &set.smax, 0, 1, 3600, 0 },
@@ -73,6 +73,7 @@ static const struct { const char *name; int *v; const char *const *word; int lo,
     { "midi_link", &set.midi, ONOFF, 0, 1, "on or off: CUdGEL's clock, patterns and hits go to IKLwA through the Pi" },
     { "sound", &set.sound, ONOFF, 0, 1, "on or off: take the FM-1s' sound in over USB. Off, and the next two do nothing" },
     { "sound_tv", &set.sound_tv, ONOFF, 0, 1, "on or off: that sound on the TV. A Pi 3's headphone jack and a USB sound adapter always have it" },
+    { "jack_ms", &set.jack_ms, 0, 10, 250, "A Pi 3's headphone jack: the sound kept ready, in thousandths of a second. Less is quicker, too little crackles" },
     { "record", &set.record, ONOFF, 0, 1, "on or off: record each FM-1 to a file of its own when a USB stick is in the Pi" },
     { "messages", &set.messages, ONOFF, 0, 1, "on or off: the words on the TV while no FM-1 is there, and about recording" },
 };

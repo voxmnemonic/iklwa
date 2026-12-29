@@ -2,8 +2,9 @@
  * The FM-1s' sound. Each is a USB sound card too (stereo, 24 bits, 44.1 kHz, after its volume knob). Here they are
  * mixed for the TV, the Pi 3's headphone jack and a USB sound adapter, and recorded, a file for each FM-1, to a USB stick.
  *
- * Every box and every output has a clock of its own. The Pi's clock is the one that counts: a tick every 5 ms makes
- * so many frames at 48 kHz, and everything is resampled to and from that, which also keeps the two files in step.
+ * Every box and every output has a clock of its own. For playing live the way is short: an output asks for what it needs
+ * every millisecond, and that is resampled straight from what each box has just sent. How much is kept in hand starts small
+ * and grows where it turns out too little. The recorder goes by the Pi's own clock at 48 kHz, so its two files stay in step.
  * Three threads: `sound_thread` moves the sound and never waits, `keeper_thread` opens and closes the devices,
  * `rec_thread` writes the files. */
 #include <stdatomic.h>
@@ -19,10 +20,10 @@
 #endif
 #define PHASES 512
 #define RING (1 << 15)                            /* frames */
-struct rs {
-    float ring[RING][2];
-    uint64_t w; double r, step, slow, trim;       /* written, read; frames per frame out; the slow error, what it adds up to */
-    int target, on, fade; unsigned dry, age;      /* frames kept in hand; times it ran dry; frames since it started */
+struct ring { float f[RING][2]; uint64_t w; unsigned gen; };       /* what a box sent; how much; which time it was plugged in */
+struct rs {                                       /* one reader of a ring */
+    double r, step, rate, slow, trim;             /* where it is; frames per frame out; frames a second out; the slow error, what it adds up to */
+    int target, most, on, fade; unsigned dry, gen; double age;    /* frames kept in hand, and too many; times it ran dry; seconds since it started */
 };
 static float kernel[PHASES + 1][TAPS];
 static void kernel_make(void)
@@ -38,22 +39,22 @@ static void kernel_make(void)
         for (int k = 0; k < TAPS; ++k) kernel[pass][k] /= (float)sum;
     }
 }
-static void rs_start(struct rs *s, double step, int target) { memset(s, 0, sizeof *s); s->step = step; s->target = target; }
-static void rs_push(struct rs *s, const float (*in)[2], int n)
+static void rs_start(struct rs *s, double from, double to, int target, int most) { memset(s, 0, sizeof *s); s->step = from / to; s->rate = to; s->target = target; s->most = most; }
+static void ring_push(struct ring *q, const float (*in)[2], int n)
 {
-    for (int i = 0; i < n; ++i, ++s->w) { s->ring[s->w & (RING - 1)][0] = in[i][0]; s->ring[s->w & (RING - 1)][1] = in[i][1]; }
+    for (int i = 0; i < n; ++i, ++q->w) { q->f[q->w & (RING - 1)][0] = in[i][0]; q->f[q->w & (RING - 1)][1] = in[i][1]; }
 }
 /* n frames out, each `step` further on. How much is in hand steers the step, slowly enough not to be heard */
-static void rs_pull(struct rs *s, float (*out)[2], int n)
+static void rs_pull(const struct ring *q, struct rs *s, float (*out)[2], int n)
 {
     int i = 0;
-    double fill = (double)s->w - s->r;
-    if (s->on && fill > s->target + RING / 4) s->on = 0;                    /* a long wait somewhere: start over */
-    if (!s->on && s->w >= (uint64_t)s->target + TAPS) { s->r = (double)s->w - s->target; fill = s->target; s->on = 1; s->slow = 0; s->fade = 0; s->age = 0; }
+    double fill = (double)q->w - s->r;
+    if (s->on && fill > s->target + s->most) s->on = 0;                    /* a long wait somewhere: start over */
+    if (!s->on && q->w >= (uint64_t)s->target + TAPS) { s->r = (double)q->w - s->target; fill = s->target; s->on = 1; s->slow = 0; s->fade = 0; s->age = 0; }
     if (s->on) {
-        const double dt = (double)n / FS, rate = s->step * FS;
-        const double g = s->age < 15 * FS ? .4 : .1;                       /* find the other clock, then hold it gently */
-        s->age += s->age < 15 * FS ? (unsigned)n : 0;
+        const double dt = n / s->rate, rate = s->step * s->rate;
+        const double g = s->age < 15 ? .4 : .1;                       /* find the other clock, then hold it gently */
+        s->age += dt;
         s->slow += (fill - s->target - s->slow) * dt * g / .4;
         s->trim += s->slow * g * g / 4 / rate * dt;
         s->trim = s->trim > .005 ? .005 : s->trim < -.005 ? -.005 : s->trim;
@@ -61,13 +62,13 @@ static void rs_pull(struct rs *s, float (*out)[2], int n)
         by = s->step * (1 + (by > .006 ? .006 : by < -.006 ? -.006 : by));
         for (; i < n; ++i, s->r += by) {
             const uint64_t at = (uint64_t)s->r;
-            if (at + TAPS / 2 >= s->w) { s->on = 0; ++s->dry; break; }
+            if (at + TAPS / 2 >= q->w) { s->on = 0; ++s->dry; break; }
             const float ph = (float)(s->r - (double)at) * PHASES; const int p = ph < PHASES ? (int)ph : PHASES - 1; const float f = ph - (float)p;
             const float *a = kernel[p], *b = kernel[p + 1];
             float l = 0, r = 0, x[TAPS][2];
             const unsigned from = (unsigned)(at - (TAPS / 2 - 1)) & (RING - 1);
-            const float (*src)[2] = (const float (*)[2])s->ring + from;
-            if (from > RING - TAPS) { for (int k = 0; k < TAPS; ++k) memcpy(x[k], s->ring[(from + (unsigned)k) & (RING - 1)], sizeof x[k]); src = (const float (*)[2])x; }
+            const float (*src)[2] = q->f + from;
+            if (from > RING - TAPS) { for (int k = 0; k < TAPS; ++k) memcpy(x[k], q->f[(from + (unsigned)k) & (RING - 1)], sizeof x[k]); src = (const float (*)[2])x; }
             for (int k = 0; k < TAPS; ++k) { const float c = a[k] + (b[k] - a[k]) * f; l += src[k][0] * c; r += src[k][1] * c; }
             if (s->fade < 256) { const float g = (float)++s->fade / 256; l *= g; r *= g; }
             out[i][0] = l; out[i][1] = r;
@@ -81,10 +82,11 @@ enum { P_FREE, P_READY, P_DEAD };                 /* keeper: FREE to READY, DEAD
 enum { O_USB, O_HDMI, O_JACK };
 struct pcm {
     _Atomic int st, stop;
-    int fd, card, capture, kind, out, hello, fmt, rate, room, lead, lane, going; unsigned xruns, block;   /* block: of 192 frames, HDMI's */
-    int64_t since;
+    int fd, card, capture, kind, out, hello, fmt, rate, room, lead, lane, going; unsigned xruns, block;   /* lead: frames kept ready in it; block: of 192, HDMI's */
+    int64_t since; uint64_t sent;
     float peak;                                   /* the loudest that came in, for the log */
-    struct rs rs;
+    struct ring in; struct rs rec;                /* a box's: what came, and the recorder's reader */
+    struct rs from[8];                            /* an output's: its readers of the boxes */
 };
 static struct pcm pcms[8];
 static _Atomic int card_kind[32];                 /* cards with a box: 1, or its kind once it has said it */
@@ -103,7 +105,7 @@ static int pcm_setup(struct pcm *p, int fmt, int rate)
     memset(hw_mask(&h, SNDRV_PCM_HW_PARAM_FORMAT), 0, sizeof(struct snd_mask)); hw_mask(&h, SNDRV_PCM_HW_PARAM_FORMAT)->bits[fmt / 32] = 1u << fmt % 32;
     struct snd_interval *v = hw_iv(&h, SNDRV_PCM_HW_PARAM_CHANNELS); v->min = v->max = 2; v->integer = 1;
     v = hw_iv(&h, SNDRV_PCM_HW_PARAM_RATE); v->min = v->max = (unsigned)rate; v->integer = 1;
-    hw_iv(&h, SNDRV_PCM_HW_PARAM_PERIOD_SIZE)->min = (unsigned)rate / 200;          /* the kernel takes the smallest from here */
+    hw_iv(&h, SNDRV_PCM_HW_PARAM_PERIOD_SIZE)->min = (unsigned)rate / (p->out == O_USB ? 1000 : 200);     /* the kernel takes the smallest from here */
     hw_iv(&h, SNDRV_PCM_HW_PARAM_BUFFER_SIZE)->max = (unsigned)rate / 2;            /* and the biggest up to here */
     if (ioctl(p->fd, SNDRV_PCM_IOCTL_HW_PARAMS, &h)) return -1;
     p->fmt = fmt; p->rate = rate; p->room = (int)hw_iv(&h, SNDRV_PCM_HW_PARAM_BUFFER_SIZE)->min;
@@ -147,7 +149,7 @@ static int pcm_go(struct pcm *p)                  /* start, or start again after
 {
     if (ioctl(p->fd, SNDRV_PCM_IOCTL_PREPARE)) return -1;
     p->going = 0; p->block = 0;
-    if (p->capture) { p->rs.on = 0; return ioctl(p->fd, SNDRV_PCM_IOCTL_START); }
+    if (p->capture) { return ioctl(p->fd, SNDRV_PCM_IOCTL_START); }
     return 0;
 }
 static void in_read(struct pcm *p)
@@ -165,7 +167,7 @@ static void in_read(struct pcm *p)
             else { f[i][c] = (float)(int16_t)(q[0] | q[1] << 8) * 0x1p-15f; q += 2; }
         }
         for (int i = 0; i < n; ++i) p->peak = fmaxf(p->peak, fmaxf(fabsf(f[i][0]), fabsf(f[i][1])));
-        rs_push(&p->rs, (const float (*)[2])f, n);
+        ring_push(&p->in, (const float (*)[2])f, n);
         if (n < COUNT(b)) return;
     }
 }
@@ -179,12 +181,34 @@ static uint32_t iec_word(int32_t v, int right, unsigned frame)
     if (__builtin_parity(w)) w |= 1u << 31;
     return w | (right ? 4 : frame ? 2 : 8);
 }
+static float soft(float v)                        /* two loud boxes together: rounded off, not cut */
+{
+    const float a = fabsf(v);
+    if (a <= .75f) return v;
+    const float x = (a - .75f) * 4, y = .75f + .25f * x / (1 + x);
+    return v < 0 ? -y : y;
+}
+static void out_mix(struct pcm *p, float (*f)[2], int n)        /* n frames of all the boxes, by this output's clock */
+{
+    static float one[512][2];
+    for (int k = 0; k < COUNT(pcms); ++k) {
+        struct pcm *b = &pcms[k]; struct rs *s = &p->from[k];
+        if (!b->capture || atomic_load(&b->st) != P_READY || b->lane < 0) continue;
+        if (s->gen != b->in.gen) { rs_start(s, b->rate, p->rate, b->rate / 200, b->rate / 30); s->gen = b->in.gen; }     /* 5 ms */
+        const unsigned was = s->dry;
+        rs_pull(&b->in, s, one, n);
+        if (s->dry != was && s->target < b->rate / 30) s->target += b->rate / 1000;       /* the box's packets came later than that */
+        for (int i = 0; i < n; ++i) { f[i][0] += one[i][0]; f[i][1] += one[i][1]; }
+    }
+    for (int i = 0; i < n; ++i) { f[i][0] = soft(f[i][0]); f[i][1] = soft(f[i][1]); }
+}
 static void out_write(struct pcm *p, int n)
 {
-    static float f[512][2]; static uint8_t b[512 * 8];
+    static float f[512][2]; static uint8_t b[512 * 8]; static uint32_t z = 1;
     while (n > 0) {
         const int k = n < 512 ? n : 512;
-        if (p->going) rs_pull(&p->rs, f, k); else memset(f, 0, sizeof f);
+        memset(f, 0, sizeof f);
+        if (p->going) out_mix(p, f, k);
         /* a soft low note, once, half a second after an output starts: it works, whatever the boxes send */
         for (int i = 0; i < k && p->going && set.messages && p->hello < p->rate * 2; ++i, ++p->hello) {
             const float t = (float)p->hello / (float)p->rate - .5f, up = t * 8 < 1 ? t * 8 : 1;
@@ -195,23 +219,24 @@ static void out_write(struct pcm *p, int n)
             const int32_t v = s24(f[i][c]);
             if (p->fmt == SNDRV_PCM_FORMAT_IEC958_SUBFRAME_LE) { const uint32_t w = iec_word(v, c, (p->block + (unsigned)i) % 192); memcpy(q, &w, 4); q += 4; }
             else if (p->fmt == SNDRV_PCM_FORMAT_S24_3LE) { q[0] = (uint8_t)v; q[1] = (uint8_t)(v >> 8); q[2] = (uint8_t)(v >> 16); q += 3; }
-            else { const int32_t s = v > 8388479 ? 32767 : (v + 128) >> 8; q[0] = (uint8_t)s; q[1] = (uint8_t)(s >> 8); q += 2; }
+            else {                                /* 16 bits, with a trace of noise, so that quiet sound fades evenly and silence is never quite still */
+                z = z * 1664525 + 1013904223; const int32_t d = v + (int32_t)(z >> 24) + (int32_t)(z >> 16 & 255) - 127, s = d > 8388607 ? 32767 : d < -8388608 ? -32768 : d >> 8;
+                q[0] = (uint8_t)s; q[1] = (uint8_t)(s >> 8); q += 2; }
         }
-        p->block = (p->block + (unsigned)k) % 192;
+        p->block = (p->block + (unsigned)k) % 192; p->sent += (unsigned)k;
         struct snd_xferi x = { .buf = b, .frames = (unsigned)k };
         if (ioctl(p->fd, SNDRV_PCM_IOCTL_WRITEI_FRAMES, &x) < 0) { if (errno != EAGAIN && errno != EPIPE) pcm_dead(p, strerror(errno)); return; }
         n -= k;
     }
 }
-static void out_tick(struct pcm *p, const float (*mix)[2], int n)
+static void out_tick(struct pcm *p)
 {
-    rs_push(&p->rs, mix, n);
     struct snd_pcm_status s; memset(&s, 0, sizeof s);
     if (ioctl(p->fd, SNDRV_PCM_IOCTL_STATUS, &s)) { pcm_dead(p, strerror(errno)); return; }
     if (p->going && s.state != SNDRV_PCM_STATE_RUNNING) {
         if (s.state != SNDRV_PCM_STATE_XRUN) { pcm_dead(p, "it was taken away"); return; }
         ++p->xruns;                               /* it needs more in hand. The Pi 3's jack takes a lot at once when it starts */
-        p->lead += p->lead / 2; if (p->lead > p->room * 3 / 4) p->lead = p->room * 3 / 4;
+        p->lead += p->out == O_JACK ? p->rate / 100 : p->lead / 2; if (p->lead > p->room * 3 / 4) p->lead = p->room * 3 / 4;
         p->going = 0;
     }
     if (!p->going) {
@@ -219,10 +244,13 @@ static void out_tick(struct pcm *p, const float (*mix)[2], int n)
         out_write(p, p->lead);
         if (atomic_load(&p->st) != P_READY) return;
         if (ioctl(p->fd, SNDRV_PCM_IOCTL_START)) { pcm_dead(p, strerror(errno)); return; }
-        p->going = 1; p->rs.on = 0;
+        p->going = 1;
         return;
     }
-    out_write(p, p->lead - (p->room - (int)s.avail));
+    /* what is still to be heard, with what the driver has already taken */
+    const int ready = (int)s.delay < 0 ? 0 : (int)s.delay, want = p->lead - ready;
+    if (p->out == O_USB && ready < p->rate / 2000) { ++p->xruns; if (p->lead < p->rate / 20) p->lead += p->rate / 1000; }     /* USB doesn't say that it ran out */
+    if (want >= p->rate / (p->out == O_JACK ? 200 : 2000)) out_write(p, want < (int)s.avail ? want : (int)s.avail);
 }
 
 /* ---- the recorder: what the sound thread hands to the writer ---- */
@@ -243,19 +271,10 @@ static void rec_push(float (*lane)[512][2], int n)
     }
     atomic_store(&rec_w, w + (unsigned)n);
 }
-static float soft(float v)                        /* two loud boxes together: rounded off, not cut */
+static void sound_in(void)                        /* what the boxes have sent */
 {
-    const float a = fabsf(v);
-    if (a <= .75f) return v;
-    const float x = (a - .75f) * 4, y = .75f + .25f * x / (1 + x);
-    return v < 0 ? -y : y;
-}
-static void sound_tick(int n)                     /* n up to 512 */
-{
-    static float lane[2][512][2], mix[512][2];
     const int64_t t = now_ms();
     int seen[2] = { 0, 0 };
-    memset(lane, 0, sizeof lane);
     for (int i = 0; i < COUNT(pcms); ++i) {
         struct pcm *p = &pcms[i];
         if (atomic_load(&p->st) != P_READY) continue;
@@ -271,28 +290,36 @@ static void sound_tick(int n)                     /* n up to 512 */
             if (used[want]) want ^= 1;
             if (!used[want]) p->lane = want;
         }
-        if (p->lane < 0) continue;
-        seen[p->lane] = kind ? kind : 1;
-        rs_pull(&p->rs, lane[p->lane], n);
+        if (p->lane >= 0) seen[p->lane] = kind ? kind : 1;
     }
     for (int l = 0; l < 2; ++l) atomic_store(&lane_kind[l], seen[l]);
+}
+static void sound_rec(int n)                      /* n up to 512 */
+{
+    static float lane[2][512][2];
+    memset(lane, 0, sizeof lane);
+    for (int i = 0; i < COUNT(pcms); ++i) if (atomic_load(&pcms[i].st) == P_READY && pcms[i].capture && pcms[i].lane >= 0) rs_pull(&pcms[i].in, &pcms[i].rec, lane[pcms[i].lane], n);
     rec_push(lane, n);
-    for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c) mix[i][c] = soft(lane[0][i][c] + lane[1][i][c]);
-    for (int i = 0; i < COUNT(pcms); ++i) if (atomic_load(&pcms[i].st) == P_READY && !pcms[i].capture) out_tick(&pcms[i], (const float (*)[2])mix, n);
+}
+static void sound_out(void)
+{
+    for (int i = 0; i < COUNT(pcms); ++i) if (atomic_load(&pcms[i].st) == P_READY && !pcms[i].capture) out_tick(&pcms[i]);
 }
 static void *sound_thread(void *none)
 {
     const struct sched_param sp = { .sched_priority = 15 };       /* behind the MIDI, ahead of the drawing */
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
-    struct timespec t0, t; clock_gettime(CLOCK_MONOTONIC, &t0);
+    struct timespec t0, t; clock_gettime(CLOCK_MONOTONIC, &t0); t = t0;
     uint64_t made = 0;
-    for (uint64_t tick = 1;; ++tick) {
-        const uint64_t ns = (uint64_t)t0.tv_nsec + tick * 5000000;
-        t = (struct timespec){ t0.tv_sec + (time_t)(ns / 1000000000), (long)(ns % 1000000000) };
+    for (;;) {
+        t.tv_nsec += 1000000 - t.tv_nsec % 1000000;               /* the next millisecond; late ones are not made up for */
+        if (t.tv_nsec >= 1000000000) { t.tv_nsec -= 1000000000; ++t.tv_sec; }
         clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, 0);
         clock_gettime(CLOCK_MONOTONIC, &t);
+        sound_in();
+        sound_out();
         const uint64_t due = (uint64_t)((int64_t)(t.tv_sec - t0.tv_sec) * 1000000 + (t.tv_nsec - t0.tv_nsec) / 1000) * (FS / 1000) / 1000;
-        while (made < due) { const int n = due - made > 512 ? 512 : (int)(due - made); sound_tick(n); made += (unsigned)n; }
+        while (due - made >= FS / 200) { sound_rec(FS / 200); made += FS / 200; }
     }
     return none;
 }
@@ -354,10 +381,9 @@ static void *keeper_thread(void *none)
                 again[c] = t + (++fails[c] > 3 ? 30000 : 3000);
                 continue;
             }
-            /* a tick is 5 ms, and so are the pieces that come and go: 18 ms in hand rides that out */
-            if (box) rs_start(&p->rs, (double)p->rate / FS, 800);
-            else rs_start(&p->rs, (double)FS / p->rate, p->out == O_JACK ? 1600 : 800);
-            p->lead = p->rate * (p->out == O_JACK ? 60 : 15) / 1000;
+            if (box) { static unsigned gen; p->in.w = 0; p->in.gen = ++gen; rs_start(&p->rec, p->rate, FS, p->rate / 50, RING / 4); }
+            memset(p->from, 0, sizeof p->from); p->sent = 0;
+            p->lead = p->rate * (p->out == O_JACK ? set.jack_ms : p->out == O_HDMI ? 12 : 5) / 1000;
             if (p->lead > p->room / 2) p->lead = p->room / 2;
             fails[c] = 0; atomic_store(&p->stop, 0); atomic_store(&p->st, P_READY);
         }
@@ -365,9 +391,11 @@ static void *keeper_thread(void *none)
             tell = t + 60000;
             for (int i = 0; i < COUNT(pcms); ++i) if (atomic_load(&pcms[i].st) == P_READY) {
                 const struct pcm *p = &pcms[i];
-                say("sound card %d: %.0f frames a second, clock off by %.0f ppm, %u gaps, ran dry %u times", p->card, (double)p->rs.w * 1000 / (double)(t - p->since + 1), p->rs.trim * 1e6, p->xruns, p->rs.dry);
-                if (p->capture) say("   the loudest it sent: %.0f dB%s", 20 * log10(p->peak + 1e-7), p->peak < 1e-4f ? ", silence: is its volume knob up?" : "");
-                else say("   %d ms kept in hand", p->lead * 1000 / p->rate);
+                const double secs = (double)(t - p->since + 1) / 1000;
+                if (p->capture) say("sound card %d: %.0f frames a second, clock off by %.0f ppm, %u gaps, the loudest it sent: %.0f dB%s", p->card, (double)p->in.w / secs, p->rec.trim * 1e6, p->xruns, 20 * log10(p->peak + 1e-7), p->peak < 1e-4f ? ", silence" : "");
+                else say("sound card %d: %.0f frames a second, %u gaps, %d ms kept ready", p->card, (double)p->sent / secs, p->xruns, p->lead * 1000 / p->rate);
+                for (int k = 0; k < COUNT(pcms) && !p->capture; ++k) if (pcms[k].capture && atomic_load(&pcms[k].st) == P_READY && p->from[k].gen == pcms[k].in.gen)
+                    say("   from card %d: %.1f ms in hand, ran dry %u times", pcms[k].card, p->from[k].target * 1000. / pcms[k].rate, p->from[k].dry);
             }
         }
         usleep(500000);

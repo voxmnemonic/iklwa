@@ -9,7 +9,7 @@ IKLwA has the mirror in it from the version after v1.2.0. CUdGEL needs a test bu
 2. Connect the converter to HDMI (on a Pi 5, the port **next to the USB-C socket**) and the FM-1s to the Pi's USB ports. Power on last.
 
 There is no shutting down: just pull the plug. The system runs from memory. The card is written only when S is pressed, and
-once per start for `mirror-log.txt`, in place.
+three times per start (25 seconds, 3 and 10 minutes) for `mirror-log.txt`, in place.
 
 The settings are in `mirror-settings.txt` on the card, which opens on any computer. A USB keyboard changes them live:
 
@@ -39,7 +39,9 @@ The Pi plays both together, in stereo, on every output it has:
 - **A USB sound adapter**, on either Pi.
 
 All of this starts by itself, with no keyboard. Each output plays a soft low note when it starts: if you hear that but not the
-FM-1s, the output works and their sound isn't arriving. The headphone jack is a little behind the FM-1s, 60 ms or more; a USB sound adapter is quicker.
+FM-1s, the output works and their sound isn't arriving. For playing live, use a USB sound adapter: about
+10 ms behind the FM-1s, plus the adapter's own few. HDMI is about 20 ms and what the TV adds, a Pi 3's headphone jack 50 to 60. (These are
+calculated.) `jack_ms = 40` makes the jack quicker, if it doesn't crackle; it goes up by itself when the jack runs empty.
 
 To silence an FM-1's own speaker, put a plug in its headphone jack (headphones, or a bare 3.5 mm plug or adapter) and leave the
 volume knob up. Its sound still goes to the Pi.
