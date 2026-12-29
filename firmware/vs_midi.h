@@ -11,10 +11,12 @@
  *   channel 10, CC 106             whose line it is when the two characters talk
  *   channels 1-3, notes and bend   play BASS, LEAD, DRONE from a keyboard
  *   channel 10, CC 107             "is that IKLwA?": answered with CC 108, the same value
+ *   channel 10, CC 109             the screen on a computer (fm1_mirror.h)
  * LINK switches the first three off one by one.
  * The SDK wants no audio edits and no sending in this callback, so TEMPO, which
  * works out the master sound again, and the answer are left for vs_midi_poll(). */
 static uint8_t link_moves;
+static volatile uint8_t mr_ask;                          /* the mirror page's last word + 1 (fm1_mirror.h) */
 static volatile uint8_t link_ping;                        /* a question to answer: its value + 1, 0: none */
 static void vs_midi_poll(void)                            /* control loop */
 {
@@ -42,6 +44,7 @@ void vs_device_midi(const uint8_t *m, size_t n)
     if (n < 3) return;
     if (ch == 9) {
         if (type == 0x90 && m[2] && m[1] >= 36 && m[1] < 44) { vs_link_alive(); vs_duck_hit(m[1] - 36u, m[2]); }
+        if (type == 0xb0 && m[1] == 109) mr_ask = (uint8_t)((m[2] & 3u) + 1u);
         if (type == 0xb0 && m[1] == 107) link_ping = (uint8_t)(m[2] + 1u);
         if (type == 0xb0 && m[1] >= 102 && m[1] < 106) {
             unsigned bit = 1u << (m[1] - 102u);

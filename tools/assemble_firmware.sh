@@ -23,7 +23,7 @@ GIT_CLONE_FLAGS="-c core.autocrlf=false"
 sources() {
   mkdir -p "$OUT/app/velvet"
   cp "$HERE"/engine/vs_engine.c "$HERE"/engine/vs_engine.h "$HERE"/ui/vs_gfx.c "$HERE"/ui/vs_gfx.h "$HERE"/ui/vs_ui.h \
-     "$HERE"/ui/vs_draw.h "$HERE"/firmware/vs_midi.h "$OUT/app/velvet/"
+     "$HERE"/ui/vs_draw.h "$HERE"/firmware/vs_midi.h "$HERE"/firmware/fm1_mirror.h "$OUT/app/velvet/"
   # The panel UI runs only in the control loop, so it is compiled inside
   # app/screen.c, the unit Build.ps1 builds with -Oz (size) instead of -O2.
   # A non-.c name keeps Build.ps1 from also compiling it on its own.
