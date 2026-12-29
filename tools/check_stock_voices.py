@@ -8,7 +8,7 @@ them through every caller; that must end at fm1_engine_render, which nobody call
 import re, sys
 
 TOP = "fm1_engine_render"
-VOICES = "synth_dx7_render bass303_render bass303_bank_render psg_render pluck_render sampledrum_render kit_render PSG_mix sample_at sea_decode_groups drum808_kit_render drum808_kit_render_st".split()
+VOICES = "render synth_dx7_render bass303_render bass303_bank_render psg_render pluck_render sampledrum_render kit_render PSG_mix sample_at fm1_sea_decode_groups drum808_kit_render drum808_kit_render_st".split()
 
 
 def main():
