@@ -28,8 +28,8 @@ themselves, or press any key to skip to the grid. Then press **PLAY**. The first
 | **SEQ, ENV, FX, GLO, LFO, ARP, SCL, EDIT, SAVE, HOME** | Open the pages below. A quick tap opens a page; holding the button while you press a key does something else |
 
 **The lights:** every button is lit, so you can find them in the dark, and the one in use goes dark. That is the page you are on,
-PLAY while it runs, REC while it records and EDIT while KEYS is on. The white keys light for the steps that play, and a black key
-for the track you picked.
+REC while it records and EDIT while KEYS is on. PLAY is the other way round: dark until you press it, lit while it runs. The white
+keys light for the steps that play, and a black key for the track you picked.
 
 ## The stock projects
 

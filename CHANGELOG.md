@@ -10,8 +10,8 @@
 - **The screen on a TV or computer:** plugged in over USB, IKLwA can show its screen on the Raspberry Pi stage mirror. It sends
   nothing until the Pi asks.
 - The colored stripes at start-up are gone, to make room.
-- **Easier to find your way in the dark:** every button is now lit, and the one in use goes dark: the page you are on, PLAY while it
-  runs, REC while it records, EDIT while KEYS is on. The white and black keys light as before.
+- **Easier to find your way in the dark:** every button is now lit, and the one in use goes dark: the page you are on, REC while it
+  records, EDIT while KEYS is on. PLAY is the other way round: dark until you press it, lit while it runs. The white and black keys light as before.
 - Notes already in your projects stay as they are. Projects and sounds are saved as before.
 
 ## v1.2.0
