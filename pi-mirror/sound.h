@@ -81,7 +81,7 @@ enum { P_FREE, P_READY, P_DEAD };                 /* keeper: FREE to READY, DEAD
 enum { O_USB, O_HDMI, O_JACK };
 struct pcm {
     _Atomic int st, stop;
-    int fd, card, capture, kind, out, fmt, rate, room, lead, lane, going; unsigned xruns, block;   /* block: of 192 frames, HDMI's */
+    int fd, card, capture, kind, out, hello, fmt, rate, room, lead, lane, going; unsigned xruns, block;   /* block: of 192 frames, HDMI's */
     int64_t since;
     float peak;                                   /* the loudest that came in, for the log */
     struct rs rs;
@@ -112,8 +112,9 @@ static int pcm_setup(struct pcm *p, int fmt, int rate)
     say("sound card %d: %s, %d Hz, format %d, %u at a time, room for %d", p->card, p->capture ? "in" : "out", rate, fmt, hw_iv(&h, SNDRV_PCM_HW_PARAM_PERIOD_SIZE)->min, p->room);
     return 0;
 }
-/* Switches on, volumes at 0 dB: many adapters start quiet. A microphone's way through to the output goes off */
-static void mixer_set(int fd)
+/* Switches on, volumes at 0 dB: many adapters start quiet. A microphone's way through to the output goes off.
+ * A box's volume goes all the way up instead: its range is 0 to 127, which USB takes for 0 to 0.5 dB, and there 0 is silence */
+static void mixer_set(int fd, int box)
 {
     static struct snd_ctl_elem_id id[256];
     struct snd_ctl_elem_list l = { .space = COUNT(id), .pids = id };
@@ -121,6 +122,7 @@ static void mixer_set(int fd)
     for (unsigned i = 0; i < l.used; ++i) {
         const char *name = (const char *)id[i].name;
         const int sw = strstr(name, " Switch") != 0, side = strstr(name, "Playback") && !strncmp(name, "Mic", 3);
+        if (box && !strstr(name, "Capture")) continue;
         if (id[i].iface != SNDRV_CTL_ELEM_IFACE_MIXER || (!sw && !strstr(name, " Volume"))) continue;
         struct snd_ctl_elem_info in = { .id = id[i] };
         if (ioctl(fd, SNDRV_CTL_IOCTL_ELEM_INFO, &in) || !(in.access & SNDRV_CTL_ELEM_ACCESS_WRITE)) continue;
@@ -128,7 +130,7 @@ static void mixer_set(int fd)
         long v = sw ? !side : side ? in.value.integer.min : in.value.integer.max;
         union { struct snd_ctl_tlv t; unsigned w[2 + 64]; } db = { .t = { .numid = in.id.numid, .length = 64 * 4 } };
         const int *d = (const int *)db.t.tlv;
-        if (!sw && !side && in.access & SNDRV_CTL_ELEM_ACCESS_TLV_READ && !ioctl(fd, SNDRV_CTL_IOCTL_TLV_READ, &db)) {
+        if (!sw && !side && !box && in.access & SNDRV_CTL_ELEM_ACCESS_TLV_READ && !ioctl(fd, SNDRV_CTL_IOCTL_TLV_READ, &db)) {
             const long lo = in.value.integer.min, hi = in.value.integer.max; long at = v;
             if (d[0] == 1 && (d[3] & 0xffff)) at = lo - d[2] / (d[3] & 0xffff);
             else if ((d[0] == 4 || d[0] == 5) && d[3] > d[2]) at = lo + (long)((double)-d[2] * (double)(hi - lo) / (d[3] - d[2]) + .5);
@@ -183,6 +185,11 @@ static void out_write(struct pcm *p, int n)
     while (n > 0) {
         const int k = n < 512 ? n : 512;
         if (p->going) rs_pull(&p->rs, f, k); else memset(f, 0, sizeof f);
+        /* a soft low note, once, half a second after an output starts: it works, whatever the boxes send */
+        for (int i = 0; i < k && p->going && set.messages && p->hello < p->rate * 2; ++i, ++p->hello) {
+            const float t = (float)p->hello / (float)p->rate - .5f, up = t * 8 < 1 ? t * 8 : 1;
+            if (t > 0) { const float v = .16f * up * (1.5f - t) / 1.5f * (sinf(691.15f * t) + .5f * sinf(1036.7f * t)); f[i][0] += v; f[i][1] += v; }
+        }
         uint8_t *q = b;
         for (int i = 0; i < k; ++i) for (int c = 0; c < 2; ++c) {
             const int32_t v = s24(f[i][c]);
@@ -331,10 +338,10 @@ static void *keeper_thread(void *none)
             for (int i = 0; i < COUNT(pcms); ++i) if (atomic_load(&pcms[i].st) == P_FREE) { p = &pcms[i]; break; }
             if (!p) { close(ctl); break; }
             say("sound card %d: %s", c, ci.longname);
-            mixer_set(ctl); close(ctl);
+            mixer_set(ctl, box); close(ctl);
             snprintf(path, sizeof path, "/dev/snd/pcmC%dD0%c", c, box ? 'c' : 'p');
             p->fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
-            p->card = c; p->capture = box; p->out = box ? O_USB : kind; p->lane = -1; p->going = 0; p->xruns = 0; p->peak = 0; p->since = t; p->block = 0;
+            p->card = c; p->capture = box; p->out = box ? O_USB : kind; p->lane = -1; p->going = 0; p->hello = 0; p->xruns = 0; p->peak = 0; p->since = t; p->block = 0;
             int ok = 0;
             if (p->fd >= 0) {
                 static const int FMT[] = { SNDRV_PCM_FORMAT_S24_3LE, SNDRV_PCM_FORMAT_S16_LE }, RATE[2][2] = { { 48000, 44100 }, { 44100, 48000 } };
@@ -473,13 +480,17 @@ static void *rec_thread(void *none)
                 st = TAKING; atomic_store(&toast, "RECORDING");
             }
         } else {
-            int n; while ((n = take_write()) == 8192) { }
-            if (n < 0) fail = room ? "CAN'T RECORD" : "STICK FULL";
-            else if (t - saved > 2000) { saved = t; if (take_save()) fail = "CAN'T RECORD"; const int lost = atomic_exchange(&rec_lost, 0); if (lost) say("the stick is too slow: %d ms lost", lost / (FS / 1000)); }
             /* a box that has just come, the R key, or as long as a file can be: the next take */
             const int more = t - still >= 3000 && ((now[0] && now[0] != kind[0]) || (now[1] && now[1] != kind[1]));
+            const int next = atomic_exchange(&rec_new, 0) || more || !set.record || take.frames > 0xf0000000u / 6;
+            if (!next && t - saved < 2000) continue;     /* all at once, so that a pulled plug hardly ever meets a stick half written */
+            saved = t;
+            int n; while ((n = take_write()) == 8192) { }
+            if (n < 0) fail = room ? "CAN'T RECORD" : "STICK FULL";
+            else if (take_save()) fail = "CAN'T RECORD";
+            const int lost = atomic_exchange(&rec_lost, 0); if (lost) say("the stick is too slow: %d ms lost", lost / (FS / 1000));
             if (!fail && !room) fail = "STICK FULL";
-            if (!fail && (more || !set.record || atomic_exchange(&rec_new, 0) || take.frames > 0xf0000000u / 6)) { atomic_store(&rec_going, 0); if (take_end()) fail = "CAN'T RECORD"; else { st = IDLE; look = 0; } }
+            if (!fail && next) { atomic_store(&rec_going, 0); if (take_end()) fail = "CAN'T RECORD"; else { st = IDLE; look = 0; } }
         }
         if (fail) { say("%s (%s)", fail, strerror(errno)); atomic_store(&rec_going, 0); take_end(); sync(); st = OVER; atomic_store(&toast, fail); }
     }

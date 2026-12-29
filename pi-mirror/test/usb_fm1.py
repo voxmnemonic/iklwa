@@ -44,6 +44,7 @@ def pump():
         i, n = wait.pop(0); d = bytes(out[:min(n, 64)]); del out[:len(d)]
         send(101, i, struct.pack('<BBHIH', 0x81, 0, len(d), 0, 0) + d)
         if os.environ.get('CLOCK') and b'\x0f\xf8' in d: print('%.4f f8 sent' % time.monotonic(), d.count(b'\x0f\xf8'), flush=True)
+vol = 127                                 # as the FM-1's: 0 to 127, and 0 is silence, though USB calls that 0 to 0.5 dB
 iso_t0, iso_n, iso_f, HZ = None, 0, 0, 44100 * (1 + float(os.environ.get('PPM', 0)) * 1e-6)
 TONE = (440, 550) if kind == b'C' else (660, 880)
 def frames(at, n):
@@ -57,7 +58,7 @@ def sound():                              # a packet a millisecond, as many fram
     global iso_n, iso_f
     while iso_t0 is not None and iso_n < (time.monotonic() - iso_t0) * 1000:
         iso_n += 1; n = int(iso_n * HZ / 1000) - iso_f; at = iso_f % 44100; iso_f += n
-        send(102, iso_n, struct.pack('<BBH', 0x83, 0, n * 6) + TABLE[at * 6:(at + n) * 6])
+        send(102, iso_n, struct.pack('<BBH', 0x83, 0, n * 6) + (TABLE[at * 6:(at + n) * 6] if vol else bytes(n * 6)))
 CLOCK, linked, beat, n_clk = os.environ.get('CLOCK'), 0, 0, 0
 while True:
     sound()
@@ -92,7 +93,8 @@ while True:
                     if rt == 0x80 and req == 6:
                         r = {1: DEV, 2: CONF}.get(val >> 8)
                         if val >> 8 == 3 and val & 255 in STR: s = STR[val & 255]; r = bytes([len(s) + 2, 3]) + s
-                    elif rt == 0xa1: r = {0x81: b'\0\0', 0x82: b'\0\xc0', 0x83: b'\0\0', 0x84: b'\0\1'}.get(req) if val >> 8 == 2 else b'\0'
+                    elif rt == 0xa1: r = {0x81: bytes([vol, 0]), 0x82: b'\0\0', 0x83: b'\x7f\0', 0x84: b'\1\0'}.get(req) if val >> 8 == 2 else b'\0'
+                    elif rt == 0x21 and req == 1 and val >> 8 == 2: vol = p[10]; print('recording level', vol, 'of 127', flush=True); r = b''
                     elif rt & 0x80 and req == 0: r = b'\0\0'
                     elif not rt & 0x80: r = b''
                     st = 0 if r is not None else 3; r = (r or b'')[:ln]
