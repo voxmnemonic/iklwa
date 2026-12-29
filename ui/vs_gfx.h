@@ -35,7 +35,6 @@ uint32_t vs_gfx_rand(void);
 
 /* Convert row y to RGB565 / RGBA8888. */
 void vs_gfx_row_rgb565(int y, uint16_t *out);
-void vs_gfx_row_diff(int y, int above, uint8_t *out);
 void vs_gfx_row_rgba(int y, uint8_t *out);
 
 /* Small integer sine for animation: phase 0..255 -> -127..127 */

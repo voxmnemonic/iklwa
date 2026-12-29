@@ -1,6 +1,7 @@
 # IKLwA: synth firmware for the M-VAVE FM-1
 
 Read docs/BUILDING.md first. The name is spelled **IKLwA**, small w; it is on the boot and LINK screens (ui/vs_draw.h), README and CI.
+- Releases: docs/BUILDING.md. Everything in this repository is public.
 - A separate firmware from CUdGEL (voxmnemonic/CUdGEL, drums), with its own repository, docs, builds and releases. Never
   change CUdGEL from here. The two still feel alike: same page, same button, same gesture; a new gesture must not mean
   something else there.

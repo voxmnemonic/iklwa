@@ -264,9 +264,6 @@ static void lcd_pump(uint32_t now)
     }
 }
 
-/* ---------------- The mirror: the screen on a computer ---------------- */
-#include "velvet/fm1_mirror.h"
-
 /* ---------------- LEDs ---------------- */
 static uint8_t led_shown[41];
 static void leds_update(void)
@@ -351,5 +348,4 @@ void groove_screen_control(void)
     leds_update();
     health_check(now);
     lcd_pump(now);
-    mr_task(now);
 }

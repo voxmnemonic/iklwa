@@ -316,7 +316,6 @@ also at the bottom of the grid and the other pages. If he falls silent, she says
 | Channels 1-3, pitch bend | Bends that track, as far as its RANGE |
 | Channel 10, notes 36-43 | Eight drums that duck the sound; they make no sound here. 36 is the kick |
 | Channel 10, CC 102-105 | Hold BLOOM, ENTOMB, DROWN, DESCENT (64 and up is held) |
-| Channel 10, CC 109 | Over USB: 2 starts sending the screen, 1 every second keeps it going, 0 stops it |
 | Channel 10, CC 107 | Answers with CC 108 and the same value, so the other end knows it is IKLwA |
 
 ---

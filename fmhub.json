@@ -5,10 +5,10 @@
   "kinds": [
     "synth"
   ],
-  "play": "https://joakimeriksson.github.io/fm1-emu/?package=https://raw.githubusercontent.com/voxmnemonic/iklwa-fm1/iklwa-release/IKLwA-FM1.fwsc&name=IKLwA&mhz=200",
-  "cheat": "https://github.com/voxmnemonic/iklwa-fm1/blob/main/docs/HOW-TO-PLAY.md",
+  "play": "https://joakimeriksson.github.io/fm1-emu/?package=https://raw.githubusercontent.com/voxmnemonic/iklwa/iklwa-release/IKLwA-FM1.fwsc&name=IKLwA&mhz=200",
+  "cheat": "https://github.com/voxmnemonic/iklwa/blob/main/docs/HOW-TO-PLAY.md",
   "image": "docs/hub-card.png",
   "color": "#EB1E28",
-  "sounds": "licensed: one unused FM voice preset from M-VAVE fm1_open, Apache-2.0",
+  "sounds": "none",
   "verify": "hub-83240acf"
 }
