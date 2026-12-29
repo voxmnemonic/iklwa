@@ -55,18 +55,16 @@ def patch(rel, pairs):
     p.write_text(s, encoding='utf-8', newline='')
 
 patch("app/board/audio.c", [
-    ('#include "audio_output.h"\n', '#include "audio_output.h"\n#include "velvet/vs_engine.h"\n'
-     'volatile unsigned vs_stock_engine;   /* never set: keeps fm1_engine_render linked */\n'),
+    ('#include "audio_output.h"\n', '#include "audio_output.h"\n#include "velvet/vs_engine.h"\n'),
     ("    /* The library renders the instrument; APP mixes external audio. */\n"
      "    if (fm1_engine_render(rendered, FM1_BLOCK_FRAMES) != 0) {\n"
      "        ++statistics.overruns;\n"
      "        return;\n"
      "    }\n",
      "    /* the synth renders the instrument; APP mixes external audio.\n"
-     "     * The stock engine stays linked (Build.ps1 requires it in SRAM) but\n"
-     "     * never runs: vs_stock_engine is always 0. */\n"
-     "    if (vs_stock_engine) { if (fm1_engine_render(rendered, FM1_BLOCK_FRAMES) != 0) return; }\n"
-     "    else vs_render(rendered, FM1_BLOCK_FRAMES);\n"),
+     "     * Nothing calls fm1_engine_render, so the stock voices never run (see the\n"
+     "     * linker script in assemble_firmware.sh). */\n"
+     "    vs_render(rendered, FM1_BLOCK_FRAMES);\n"),
 ])
 patch("app/midi_router.c", [
     ("void fm1_app_midi_received(unsigned source, const uint8_t *m, size_t n)\n{",
@@ -103,6 +101,29 @@ ps, mf = root / "sdk/Build.ps1", root / "sdk/manifest.json"
 old = hashlib.sha256(ps.read_bytes()).hexdigest()
 patch("sdk/Build.ps1", [("'groove_tuning_capture','groove_tuning_apply','groove_project_apply_edit')", "'groove_tuning_capture')")])
 patch("sdk/manifest.json", [(old, hashlib.sha256(ps.read_bytes()).hexdigest())])
+# The stock instrument's voices sit in the prebuilt library, which stays as it is. Only fm1_engine_render reaches
+# them and nothing calls it, but the linker can't tell: it shares a section with code that does run. So their machine code is
+# left out of the image. They keep their place in RAM (Build.ps1 checks it), with nothing in it: about 14 KB of flash.
+# tools/check_stock_voices.py proves on the linked firmware that nothing can call them.
+import struct
+VOICES = """render kit_render drum808_kit_render drum808_kit_render_st synth_dx7_render bass303_render bass303_bank_render
+    PSG_mix psg_render pluck_render sampledrum_render sample_at sea_decode_groups""".split()
+def sections(lib):             # the names of its .volatile_ram_code sections; the library is an archive of one ELF file
+    b = lib.read_bytes(); b = b[b.index(b"\x7fELF"):]
+    at, (size, count, names) = struct.unpack_from("<I", b, 32)[0], struct.unpack_from("<HHH", b, 46)
+    text = struct.unpack_from("<I", b, at + names * size + 16)[0]
+    starts = [text + struct.unpack_from("<I", b, at + i * size)[0] for i in range(count)]
+    return [n for n in (b[s:b.index(b"\0", s)].decode() for s in starts) if n.startswith(".volatile_ram_code")]
+have = sections(root / "sdk/lib/libfm1_engine.a")
+out = [".volatile_ram_code.fm1_" + v for v in VOICES]
+if len(set(have)) != len(have) or not set(out) <= set(have): sys.exit("patch failed: the stock voices' sections (fm1_open changed?)")
+ld, line = root / "sdk/config/linker.ld.in", "        *(.volatile_ram_code .volatile_ram_code.*)\n"
+old = hashlib.sha256(ld.read_bytes()).hexdigest()
+patch("sdk/config/linker.ld.in", [
+    (line, "        *(EXCLUDE_FILE(*startup.S.o*) .volatile_ram_code EXCLUDE_FILE(*startup.S.o*) .volatile_ram_code.*)\n"
+           "        *startup.S.o*(" + " ".join(n for n in have if n not in out) + ")\n"),
+    ("        *(.mem_heap)\n", "        *(.mem_heap)\n        . = ALIGN(4);\n        *startup.S.o*(" + " ".join(out) + ")   /* never run, not in flash */\n")])
+patch("sdk/manifest.json", [(old, hashlib.sha256(ld.read_bytes()).hexdigest())])
 # Version and update identity, both from the VERSION file (X.Y.Z):
 #   FM1_RELEASE_VERSION  "V" + X Y Z      0.1.0 -> V10   (Build.ps1 accepts V01..V999)
 #   FM1_UPDATE_PRODUCT   FM-1_85XYYZZ     0.1.0 -> FM-1_8500100
