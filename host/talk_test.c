@@ -34,12 +34,13 @@ int main(void)
     ms(9000); CHECK(home_line(now) == talk_lines[0], "one lost cue: she waits");
     ms(2000); CHECK(!strcmp(home_line(now), "HE IS GONE. SHE SINGS ANYWAY."), "the cable is out");
     ms(6000); CHECK(!her_talk(now), "then her own lines");
-    cue(3); clocks(520); CHECK(!strcmp(her_talk(now), "HE IS SLEEPING. SING SOFTLY."), "clock but no cues: he sleeps");
+    cue(3); clocks(520); CHECK(!strcmp(her_talk(now), "HIS CLOCKS REST. SHE PAINTS."), "clock but no cues: he sleeps");
     cue(3); CHECK(home_line(now) == talk_lines[1], "and is back at once");
     ui.saved_at = now; CHECK(!strcmp(home_line(now), "IT WILL REMEMBER."), "a save still comes first"); ui.saved_at = 0;
     cue(127); CHECK(!her_talk(now), "a line she doesn't know: no talk");
     for (int v = 0; v < 128; ++v) for (int view = VIEW_SEQ; view <= VIEW_BEND; ++view) { ui.view = view; cue(v); }   /* every page, under ASan */
     for (unsigned i = 0; i < N_TALK; ++i) CHECK(slen(talk_lines[i]) <= 38, "a line fits its row");
+    for (unsigned i = 0; i < N_LINES; ++i) CHECK(slen(her_lines[i]) <= 40, "her own line fits HOME");
     if (fails) return 1;
     printf("talk: all checks passed\n");
     return 0;

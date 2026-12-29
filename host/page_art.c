@@ -5,7 +5,7 @@
 #include "../ui/vs_ui.c"
 
 static const char *const art[][2] = {
-    { "brother", "HER BROTHER HITS.\nSHE ANSWERS." },
+    { "brother", "HER BROTHER COUNTS.\nSHE SINGS." },
     { "sink", "SINK A LITTLE.\nTHEN A LITTLE MORE." },
     { "darker", "NOTHING ENDS.\nIT ONLY GETS DARKER." },
     { "hold", "HOLD THE NOTE UNTIL\nIT HOLDS YOU." },
