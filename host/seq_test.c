@@ -30,6 +30,11 @@ int main(void)
     fresh(); s->pattern[0].steps[2][0] = VS_STEP_ON; s->pattern[0].ext[2][0] = VS_LEN_HOLD; s->pattern[0].length[2] = 64;
     vs_transport(1); run(60, 1);
     CHECK(env[55] > 0.02, "a held drone holds"); vs_transport(0); run(8, 1); CHECK(env[6] < 0.002, "STOP lets it go");
+    s->song[0].pattern = 0; s->song[0].bars = 1; s->song_len = 1; s->song_on = s->song_stop = 1;
+    vs_transport(1); run(40, 1); CHECK(!vs_running() && env[10] > 0.02 && env[30] < 0.002, "and so does the end of a song that stops"); s->song_on = 0; s->song_len = 0;
+    for (int a = 100; a < 128; a += 9) {                                               /* the slowest attacks */
+        fresh(); s->pattern[0].steps[0][0] = VS_STEP_ON; s->pattern[0].ext[0][0] = VS_LEN_HOLD; s->pattern[0].length[0] = 64; vs_param_set(0, VS_ATK, a);
+        vs_transport(1); run(40, 1); CHECK(env[4] > 0.001 && env[4] < env[12] && env[12] < env[36], "ATTACK swells"); }
     fresh(); s->pattern[0].steps[2][0] = VS_STEP_ON; s->pattern[0].ext[2][0] = VS_LEN_HOLD;
     vs_mparam_set(VS_M_DKDEPTH, 127); vs_param_set(2, VS_DUCK, 127); vs_param_set(2, VS_X2, 0); vs_mparam_set(VS_M_DKFROM, 30);   /* KICK */
     vs_transport(1); run(8, 1); double full = env[6]; vs_duck_hit(0, 127); run(1, 0.125);

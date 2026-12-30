@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## v1.6.0
+
+- **A fresh project in two presses:** hold EDIT and press SAVE twice, on any page. It opens on an empty grid with a random brooding name,
+  like VOX LAMENT. Tap SAVE twice to keep it in your first empty slot. NEW on the FILES page names it too.
+- A piece of sound that is ready only just in time is no longer thrown away. IKLwA was not known to need it; CUdGEL did.
+- **On CUdGEL's bar, always:** press PLAY while CUdGEL plays and IKLwA comes in at the same place in the pattern. If IKLwA was playing
+  first, or the link dropped, it moves onto CUdGEL's bar when CUdGEL starts or finds it again. Before, it could stay beside the beat.
+- **STOP ends in silence.** With RUST in the TANK, as in BLACK MOTOR, BODY COUNT and NO LIGHT, a faint crackle went on for ever. Every
+  tail now dies within half a minute. While you play, nothing sounds different.
+- **A song that stops at its end lets go of its notes.** A held DRONE used to play on.
+- **A power cut while you save can't lose a project any more.** Before, one at the wrong moment could take the slot's old project and the
+  new one with it.
+- **A pattern change under your fingers is safe:** a step you hold, or CORRUPT's undo, no longer changes the pattern that comes in.
+- **EDIT + OCT+ on pattern 16** says LAST PATTERN. It used to copy over pattern 1.
+- A punch-in held on CUdGEL when the link broke no longer comes back with the next one.
+- The slowest ATTACK settings are the slowest again: above 110 they got quicker.
+- Projects and sounds are saved as in v1.1.0 to v1.5.1, so you can go back and forth.
+
 ## v1.5.1
 
 - **She Who Weeps has a new story:** she takes in the world's pain and makes beautiful, deranged art of it. Her talk with CUdGEL's Magic

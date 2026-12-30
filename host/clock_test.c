@@ -41,7 +41,9 @@ static void run(double secs, double bpm)   /* bpm 0: no clock */
         if (running && tick != t && steps < 4096) step_at[steps++] = now + BLOCK - (current_step_len - countdown);
     }
 }
+static void play_midi(void) { vs_transport(2); }       /* the sender's Start, while its clock runs */
 static void play(void) { steps = pulses = 0; next_in = -1; sent = now + rnd() * 600; vs_transport(1); }
+static double countdown_left(void) { return current_step_len - countdown; }   /* samples since the last step */
 /* how far steps a.. stray from an even grid at bpm: worst and rms, ms; and the grid's place */
 static double worst, rms, mean;
 static void even(const double *at, int a, int b, int by, double len)
@@ -128,6 +130,21 @@ int main(void)
     printf("swing: odd steps %.0f samples late\n", late);
     CHECK(late > 400 && late < 7350 / 2, "swing: odd steps late");
     vs_mparam_set(VS_M_SWING, 0);
+
+    /* one bar for both: the sender starts, or joins again, under a pattern already playing; and PLAY here while the sender plays */
+    for (int k = 0; k < 24; ++k) {
+        vs_mparam_set(VS_M_TEMPO, 120); vs_transport(-1); run(1, 0);
+        const double len = 44100 * 15 / 120.0;
+        double start;
+        if (k < 12) { vs_transport(1); run(1.7 + k * 0.31, k & 1 ? 120 : 0); sent = now; next_in = -1; start = now; play_midi(); run(7, 120); }
+        else { sent = now; next_in = -1; start = now; play_midi(); run(0.4, 120); vs_transport(0); run(2 + k * 0.137, 120); vs_transport(1); run(7, 120); }
+        const double due = (now - start) / len; const int is = (int)(tick & 63u), want = ((int)floor(due - 0.01) + 1) & 63;
+        const double off = (now - countdown_left() - start) / len;
+        CHECK((is - want + 64 + 1) % 64 <= 1 + (due - floor(due) < 0.15 || due - floor(due) > 0.85), "%s: on step %d, the sender on %d (%.2f)", k < 12 ? "Start while playing" : "PLAY while the sender plays", is, want, due);
+        CHECK(fabs(off - floor(off + 0.5)) * len / 44.1 < 8, "%s: %.1f ms off the sender's steps", k < 12 ? "Start while playing" : "PLAY while the sender plays", (off - floor(off + 0.5)) * len / 44.1);
+        vs_transport(-1); run(1, 0);
+    }
+    vs_mparam_set(VS_M_TEMPO, 90); play(); run(4, 90);
 
     /* the clock stops without a Stop: internal tempo again after half a second */
     int before = steps; run(2, 0);

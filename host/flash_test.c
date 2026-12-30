@@ -251,6 +251,15 @@ int main(void)
             vs_ui_update(&(struct vs_input){ .buttons = 1u << VS_B_REC, .knob = 512 }, fm1_millis());
             vs_ui_update(&(struct vs_input){ .knob = 512 }, fm1_millis()); groove_screen_control();
             CHECK(lamp[VS_B_REC] == rec, "REC is not lit just while it is on"); } }
+    {   /* a move held when the link broke has ended: the next one does not bring it back */
+        vs_state()->link |= VS_LINK_MOVES; static int32_t pcm[256];
+        MSG(0xb9, 102, 127); vs_render(pcm, 128); CHECK(vs_perf_now() == VS_PERF_BLOOM, "CUdGEL's held move is held here");
+        for (int i = 0; i < 1000; ++i) vs_render(pcm, 128);
+        CHECK(!vs_perf_now(), "it ends when the link is gone");
+        MSG(0xb9, 103, 127); CHECK(vs_perf_now() == VS_PERF_ENTOMB, "the old move came back");
+        MSG(0xb9, 107, 1); CHECK(!vs_perf_now(), "a new link starts with nothing held");
+        MSG(0xb9, 104, 127); CHECK(vs_perf_now() == VS_PERF_DROWN, "and then holds what is held");
+    }
     printf("flash, project slots + MIDI glue: all checks passed (state %zu bytes, slot %u bytes)\n",
            sizeof(struct vs_state), (unsigned)VS_SLOT_BYTES);
     return 0;

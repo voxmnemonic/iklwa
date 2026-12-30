@@ -77,6 +77,18 @@ int main(void)
     /* BACK in a list of sounds: this pattern's, also when it changed under the list */
     pick(0); vs_param_set(0, VS_CUT, 44); pick(1); tap(VS_B_SAVE); press(1); pick(0); press(6);
     CHECK(st.param[0][VS_CUT] == 44, "BACK gave another pattern's sound (%d)", st.param[0][VS_CUT]);
+    /* the hands of the last pattern: a step held, CORRUPT's undo, and a copy from the last one */
+    vs_engine_new_project(); vs_engine_apply_all(); ms(30); pick(0); if (vs_running()) { vs_transport(0); ms(30); }
+    tap(VS_B_GLO); tap(VS_B_SEQ);
+    st.pattern[0].steps[0][0] = st.pattern[1].steps[0][0] = VS_STEP_ON;
+    in.keys = 1u; ms(27); pick(1); in.keys = 0; ms(27);
+    CHECK(st.pattern[1].steps[0][0] & VS_STEP_ON, "a step held over the change is gone from the next pattern");
+    memset(st.pattern[1].steps[0], 0x11, 16);
+    pick(0); tap(VS_B_SCL); in.keys = 1u << 2; ms(27); in.keys = 0; ms(27); pick(1); in.keys = 1u << 2; ms(27); in.keys = 0; ms(27);
+    int kept = 0; for (int i = 0; i < 16; ++i) kept += st.pattern[1].steps[0][i] == 0x11;
+    CHECK(kept >= 8, "CORRUPT put one pattern's steps into another");
+    pick(15); st.pattern[0].steps[0][5] = 0x51; in.buttons = 1u << VS_B_EDIT; ms(27); in.buttons |= 1u << VS_B_OCT_UP; ms(27); in.buttons = 0; ms(27);
+    CHECK(st.pattern[0].steps[0][5] == 0x51, "a copy from pattern 16 went over pattern 1");
     if (fails) { printf("%d failed\n", fails); return 1; }
     puts("pattern sounds: all checks passed"); return 0;
 }
