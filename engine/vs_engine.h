@@ -182,7 +182,7 @@ unsigned vs_perf_now(void);                       /* every move in force: held, 
 void vs_trigger_note(unsigned track, unsigned velocity, unsigned note);  /* panel task, note 0..15 */
 void vs_hold(unsigned track_mask);   /* keys down; a synth note played from one sustains until it lifts */
 void vs_note_name(unsigned track, unsigned note, char out[5]);   /* e.g. "F#3" for a step note */
-void vs_transport(int run);                        /* 1 start, 0 stop */
+void vs_transport(int run);                        /* 1 start, 0 stop; over MIDI 2 and -1 */
 void vs_clock_pulse(void);                         /* MIDI task: a MIDI clock, 24 a beat */
 unsigned vs_clock_tempo(void);                     /* the incoming clock's BPM * 16; 0: none, or not sure yet */
 int  vs_clock_wobble(void);                        /* how far off its pulses come, ms; -1: no clock */

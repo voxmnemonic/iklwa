@@ -106,6 +106,24 @@ int main(void)
     turn(2, -1); tap(VS_B_OCT_UP); vs_ui_draw(now); tap(VS_B_OCT_DOWN); vs_ui_draw(now);   /* from the long list's end to a short one */
     taken = 0xffff; tap(VS_B_SEQ); tap(VS_B_SAVE); key(white[1]);
     projects_saved = 0; key(white[1]); CHECK(!projects_saved, "all full: saved over slot 16 without asking");
+    /* EDIT + SAVE twice, anywhere (a track's sounds too): a new project with a name; SAVE twice puts it in the first empty slot */
+    taken = 5; projects_saved = 0; int vox = 0, other = 0;
+    for (int n = 0; n < 200; ++n) {
+        in.buttons = in.keys = 0; for (int i = 0; i < 2 + n % 7; ++i) go();
+        tap(VS_B_SEQ); if (n % 3) tap(VS_B_SAVE); if (n % 3 == 2) key(black[1]);
+        char was[VS_NAME_LEN]; memcpy(was, st.name, sizeof was); st.pattern[0].steps[0][0] = VS_STEP_ON;
+        in.buttons = 1u << VS_B_EDIT; go(); in.buttons |= 1u << VS_B_SAVE; go(); in.buttons = 1u << VS_B_EDIT; go();
+        CHECK(st.pattern[0].steps[0][0] && !memcmp(was, st.name, sizeof was), "EDIT + SAVE did not ask");
+        in.buttons |= 1u << VS_B_SAVE; go(); in.buttons = 0; go();
+        int a = 0; while (a < 12 && st.name[a] >= 'A') ++a;
+        int b = a + 1; while (b < 12 && st.name[b] >= 'A') ++b;
+        CHECK(!st.pattern[0].steps[0][0] && st.slot == 0xff && a >= 3 && a <= 5 && b - a >= 5 && vs_state_valid(&st), "EDIT + SAVE twice: %.12s", st.name);
+        if (memcmp(st.name, "VOX ", 4)) ++other; else ++vox;
+    }
+    CHECK(vox >= 20 && other >= 100, "the names do not vary: %d VOX, %d others", vox, other);
+    CHECK(!projects_saved, "a new project saved itself");
+    tap(VS_B_SAVE); tap(VS_B_SAVE); CHECK(projects_saved == 1 && last_slot == 1, "SAVE twice put it in slot %u", last_slot + 1);
+    printf("new project names: %d with VOX, %d without; the last %.12s\n", vox, other, st.name);
     if (fails) { printf("%d failed\n", fails); return 1; }
     printf("sounds OK\n"); return 0;
 }

@@ -321,7 +321,7 @@ static uint32_t link_idle = 1u << 30, kick_idle = 1u << 30;
 /* Idle tracking: an effect is skipped once its input is silent and its tail
  * has died away, so a quiet machine costs ~nothing. */
 #define QUIET (Q24 >> 14)                         /* about -84 dB */
-static int tail_cap; static int32_t drown;           /* STOP holds REGEN under 100%; how far DROWN has gone */
+static int tail_cap; static int32_t drown;           /* blocks since STOP: it holds REGEN under 100%; how far DROWN has gone */
 static uint32_t shape_ram[VS_SHAPES][4];              /* the stacks as pitch, Q16, in RAM for the audio side */
 static int fx_cho_left, fx_tk_left, master_left;
 static int32_t master_lp_l, master_lp_r, mdc_xl, mdc_yl, mdc_xr, mdc_yr;
@@ -524,7 +524,7 @@ VS_CTRL static __attribute__((noinline)) int32_t exp_neg(uint32_t x)
 #define tone_q30(v) ((v) >= 127 ? Q30 : Q30 - exp_neg((uint32_t)exp_up(v, 22947500, 29082)))   /* 150 Hz to 20 kHz */
 #define chorus_inc(v) ((uint32_t)exp_up(v, 4870, 27033))                          /* 0.05 to 4.85 Hz */
 /* attack: 0 = at once, else up to 4 s, linear */
-VS_CTRL static int32_t syn_attack(int v) { return v ? (int32_t)(Q30 / (1 + v * v * 176400 / 16129)) : Q30; }
+VS_CTRL static int32_t syn_attack(int v) { return v ? (int32_t)((uint32_t)Q30 / (1u + (uint32_t)(v * v) * 176400u / 16129u)) : Q30; }
 VS_CTRL static uint32_t semi_mul(int s)               /* 2^(s/12), Q16, s -36..60 */
 {
     s += 36;
@@ -1295,7 +1295,12 @@ static int32_t clk_was;                                   /* how far off the fir
 static volatile uint32_t clk_len; static volatile int32_t clk_wob;
 static volatile uint8_t clk_n; static uint8_t clk_p, clk_far;     /* pulses the line rests on; since PLAY; times too far off in a row */
 void vs_clock_pulse(void) { ++clk_count; }
-void vs_transport(int run) { clk_base = clk_count; run_request = run ? 1 : 0; }
+static volatile uint32_t clk_start; static volatile uint8_t clk_plays;   /* pulses at the sender's Start; it still plays */
+void vs_transport(int run)
+{
+    if (run == 2) { clk_start = clk_count; clk_plays = 1; } else if (run < 0) { clk_plays = 0; run = 0; }
+    clk_base = clk_count; run_request = run;
+}
 int vs_clock_wobble(void) { return clk_idle < VS_SR / 2 ? clk_wob / 11290 : -1; }
 VS_CTRL unsigned vs_clock_tempo(void)
 {
@@ -1308,7 +1313,7 @@ VS_RARE void clock_follow(unsigned frames)
     if (clk_idle < (1u << 30)) clk_idle += frames;
     unsigned one = 1;                                       /* pulses that come at once count as one */
     for (uint32_t g = clk_count; clk_seen != g; ++clk_seen) {
-        if (clk_idle >= (running && clk_p ? 60 * VS_SR : VS_SR / 2)) clk_n = clk_far = 0;     /* a new clock */
+        if (clk_idle >= (running && clk_p ? 60 * VS_SR : VS_SR / 2)) { clk_n = clk_far = 0; if (clk_seen != clk_start) clk_plays = 0; }     /* a new clock */
         clk_idle = 0;
         int32_t e = (int32_t)(clk_now - clk_due), a = e < 0 ? -e : e;
         if (!clk_n || !clk_p) { clk_due = clk_now; e = a = 0; if (!clk_n) { clk_len = m.step_q8 / 6u; clk_wob = 0; } }
@@ -1320,7 +1325,7 @@ VS_RARE void clock_follow(unsigned frames)
         else if (a < 2 * CLK_FAR || a - a / 4 >= clk_was) clk_n = 4;     /* further off each time, a new tempo: learn it fast */
         else {                                              /* off and staying there: pulses were lost, count them */
             int32_t len = (int32_t)clk_len, gone = (e + (e < 0 ? -len : len) / 2) / len;
-            clk_base -= (uint32_t)gone; gone *= len; clk_due += (uint32_t)gone; e -= gone; clk_far = 0;
+            clk_base -= (uint32_t)gone; clk_start -= (uint32_t)gone; gone *= len; clk_due += (uint32_t)gone; e -= gone; clk_far = 0;
         }
         one = 0;
         /* the gains of a least-squares line through n points; once the tempo is known, PLAY only moves the line */
@@ -1492,6 +1497,7 @@ VS_RARE void kit_flip(void)
     wt_now = wt_next; kit_now = kit_ready; kit_ready = 0xff;
 }
 
+VS_RARE void release_all(void);
 VS_RARE void step_tick(void)
 {
     struct vs_pattern *p;
@@ -1501,7 +1507,7 @@ VS_RARE void step_tick(void)
             song_bar = 0;
             if (++song_pos >= st.song_len) {
                 song_pos = 0;
-                if (st.song_stop) { running = 0; return; }   /* the end */
+                if (st.song_stop) { running = 0; release_all(); return; }   /* the end: as STOP does */
             }
             pattern_pending = st.song[song_pos].pattern;
         }
@@ -1969,7 +1975,10 @@ VS_SHARED void tank_run(unsigned len, unsigned perf)
             int32_t g = m.tk_g[l];
             if (perf & VS_PERF_BLOOM && g < K_Q24(1.045)) g = K_Q24(1.045);
             if (perf & VS_PERF_DESCENT && g < K_Q24(0.96)) g = K_Q24(0.96);
-            if (tail_cap && g > K_Q24(0.96)) g = K_Q24(0.96);
+            if (tail_cap) {                                 /* from four seconds after STOP ever lower: RUST feeds itself even at 96% */
+                const int32_t c = K_Q24(0.96) - (tail_cap > 1400 ? (tail_cap - 1400) * 915 : 0);
+                if (g > c) g = c;
+            }
             if (frozen) g = Q24;
             const int32_t gn = tk_gn[l] + ((g - tk_gn[l]) >> 3); tk_gn[l] = iabs(g - gn) < 16 ? g : gn;
             for (unsigned k = 0; k < nh; ++k, rd += dr) {
@@ -2001,7 +2010,7 @@ VS_SHARED void tank_run(unsigned len, unsigned perf)
                 else if (node == VS_NODE_RUST) for (unsigned k = 0; k < nh; ++k) {   /* lopsided, and it crackles as it dies */
                     int32_t y = MULQ(clampi32(o[k], -(4 << 24), 4 << 24), drive, 16);
                     y = y > 0 ? soft_i(y + (y >> 1)) : soft_i(y >> 1);
-                    o[k] = MULQ(y & ~0x3ffff, make, 24);
+                    o[k] = MULQ((tail_cap > 700 && y < 0 ? y + 0x3ffff : y) & ~0x3ffff, make, 24);   /* two seconds after STOP toward zero, or it never does die */
                 }
             }
             int32_t *side = l & 1 ? tr : tl; const int s = sg[l];
@@ -2159,8 +2168,11 @@ VS_AUDIO_CODE void vs_render(int32_t *out, unsigned frames)
     int rq = run_request;
     if (rq >= 0) {
         run_request = -1;
-        if (rq && !running) {
-            running = 1; tick = 0; countdown = 0; dk_lane = 0; clk_p = 0;
+        if (rq == 2 && running) { tick = (tick + 32u) & ~63u; clk_base -= tick * 6u; clk_p = 0; }   /* CUdGEL starts, or joins again: its bar is the bar */
+        else if (rq && !running) {
+            running = 1; tick = 0; countdown = 0; dk_lane = 0;
+            if (rq == 1 && clk_plays && clk_idle < VS_SR / 2) { tick = (clk_count - clk_start + 5u) / 6u; clk_base = clk_start; }   /* it plays already: in at the same place */
+            else clk_p = 0;
             if (st.song_on && st.song_len) {                /* song: from its start point */
                 song_pos = song_from < st.song_len ? song_from : 0; song_bar = 0;
                 st.current = (uint8_t)(st.song[song_pos].pattern % VS_PATTERNS); pattern_pending = 0xff;
@@ -2171,6 +2183,7 @@ VS_AUDIO_CODE void vs_render(int32_t *out, unsigned frames)
     }
     kit_flip();
     if (running || ring_ui.tail != ring_ui.head || ring_midi.tail != ring_midi.head) tail_cap = 0;
+    else if (tail_cap && tail_cap < 8000) ++tail_cap;
     drain_ring(&ring_ui);
     drain_ring(&ring_midi);
     clock_follow(frames);

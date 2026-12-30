@@ -17,7 +17,7 @@ themselves, or press any key to skip to the grid. Then press **PLAY**. The first
 
 | Control | What it does |
 |---|---|
-| **PLAY** | Start and stop. When it stops, the notes let go and the tail rings out |
+| **PLAY** | Start and stop. When it stops, the notes let go and the tail rings out, for half a minute at most |
 | **Black keys 1-3** | Pick a track: BASS, LEAD, DRONE |
 | **Black keys 4-8** | The DRONE's stack: FIFTH, OCTAVE, MINOR, SUS, DREAD. With a DRONE step held, for that note only |
 | **Black keys 9-11** | The held moves: BLOOM, ENTOMB, DROWN (see [Playing live](#playing-live)) |
@@ -75,7 +75,7 @@ The knobs shape the track from here: **K1** drive, **K2** cutoff, **K3** decay (
 - **Mute:** hold EDIT and tap the track's black key.
 - **Solo:** hold ARP and tap it. Tap others to add them. When none are left, the earlier mutes come back.
 - **Clear the track:** hold EDIT and press OCT- twice. **The whole pattern:** hold EDIT and press SEQ twice.
-- **Copy the pattern to the next slot,** sound and all: EDIT + OCT+.
+- **Copy the pattern to the next slot,** sound and all: EDIT + OCT+. Pattern 16 has no next one.
 - **Change pattern (1-16):** hold HOME and tap a white key. While playing, the change waits for the end of the bar.
 
 ## A sound for every pattern
@@ -250,6 +250,10 @@ The [stock projects](#the-stock-projects), S1 to S5, then your 16 project slots.
 loads, **2** saves (so does SAVE again), **3** clears the slot, **4** starts an empty project with the same sounds. When
 something needs confirming, the screen asks you to press again.
 
+**A fresh project, fast:** on any page, hold **EDIT** and press **SAVE** twice, as on CUdGEL. The music stops, the grid is empty with the
+same sounds, and the project gets a random name, like VOX LAMENT or SUNK CHOIR. When you want to keep it, tap **SAVE** twice: it goes to
+your first empty slot. For another name before you've played anything, make another new project. K3 and K4 still change the letters.
+
 ### Sounds
 
 <img src="screens/sounds.png" width="240" alt="LEAD's sounds">
@@ -306,6 +310,9 @@ pattern changes, and its kick for the duck. It has the same buttons and pages as
 
 CUdGEL v1.5.0 and newer lead IKLwA over Bluetooth, without a cable. Switch both on and disconnect IKLwA from any phone or
 computer. On CUdGEL, hold EDIT and press GLO, wait for LINKED (it can take half a minute), then press PLAY there.
+
+Both stay on the same bar. Press PLAY here while CUdGEL is playing and IKLwA comes in where CUdGEL is, in the middle of the bar if need
+be. If the link drops, IKLwA plays on by itself, and it is back on CUdGEL's bar at most four bars after they find each other.
 
 On the LINK page **K1-K4** choose what to follow: its clock and transport, its patterns, which drum ducks, its punch-ins.
 

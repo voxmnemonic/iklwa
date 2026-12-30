@@ -34,7 +34,7 @@ void vs_device_midi(const uint8_t *m, size_t n)
     }
     if (status >= 0xfa && status <= 0xfc) {
         if (!(link & VS_LINK_CLOCK)) return;
-        vs_transport(status != 0xfc);
+        vs_transport(status == 0xfa ? 2 : status == 0xfb ? 1 : -1);
         return;
     }
     unsigned type = status & 0xf0u, ch = status & 15u;
@@ -42,9 +42,10 @@ void vs_device_midi(const uint8_t *m, size_t n)
     if (n < 3) return;
     if (ch == 9) {
         if (type == 0x90 && m[2] && m[1] >= 36 && m[1] < 44) { vs_link_alive(); vs_duck_hit(m[1] - 36u, m[2]); }
-        if (type == 0xb0 && m[1] == 107) link_ping = (uint8_t)(m[2] + 1u);
+        if (type == 0xb0 && m[1] == 107) { link_moves = 0; vs_link_perf(0); link_ping = (uint8_t)(m[2] + 1u); }   /* a new link: nothing is held */
         if (type == 0xb0 && m[1] >= 102 && m[1] < 106) {
             unsigned bit = 1u << (m[1] - 102u);
+            if (!vs_linked()) link_moves = 0;                /* what was held when the link broke is not any more */
             link_moves = (uint8_t)(m[2] >= 64 ? link_moves | bit : link_moves & ~bit);
             vs_link_alive(); vs_link_perf(link_moves);
         }
