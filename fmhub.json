@@ -1,6 +1,6 @@
 {
   "displayname": "IKLwA",
-  "what": "A dark synth that plays with CUdGEL, the companion drum machine, on a second FM-1: linked over Bluetooth, in time, ducking to the kick. Or play it alone: BASS, wavetable LEAD and DRONE into the TANK, a feedback reverb you overdrive, freeze and drown the mix in. 16 patterns, LFOs, song mode.",
+  "what": "A dark synth and sequencer with three voices: a deep analog-style BASS, a wavetable LEAD and a slow FM DRONE. Write patterns up to 64 steps, chain them into songs, and drown it all in the TANK, a reverb you can overdrive and freeze. Companion to CUdGEL, the drum machine: they link over Bluetooth.",
   "author": "VoXTECH",
   "kinds": [
     "synth"
