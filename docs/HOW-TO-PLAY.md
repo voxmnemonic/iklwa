@@ -172,7 +172,7 @@ Press FX again, OCT+/- or turn the main encoder to move through them.
 
 - **CHORUS:** RATE, DEPTH, WIDTH, RETURN.
 - **TANK:** DENSE goes from plain echoes to a smear. REGEN is the feedback: past 100% the tail feeds itself and stays in
-  bounds. TIME is 7 to 97 ms a pass. TONE makes each pass darker or thinner.
+  bounds. TIME is 7 to 137 ms a pass. TONE makes each pass darker or thinner.
 - **NODE:** what happens inside the loop. DRIVE, the kind (CLEAN, GRIT, FOLD, RUST), WANDER, and SINK: below 0 the tail
   falls by octaves, above 0 it climbs.
 - **DUCK:** what pushes the sound down (FROM), how far (DEPTH), how long it takes to come back (RELEASE), and how much the

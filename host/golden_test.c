@@ -3,7 +3,7 @@
  * the new ones to paste here. */
 #include <stdio.h>
 #include "../engine/vs_engine.c"
-static const uint32_t want[VS_STOCKS + VS_TRACKS] = { 0x062e8966u, 0x5d9ea02du, 0xf8a91701u, 0xfd790d6au, 0x85450d57u, 0x0b4703aeu, 0xc4403b34u, 0x9fa0ff60u };
+static const uint32_t want[VS_STOCKS + VS_TRACKS] = { 0xf075fbe0u, 0x64b2d81fu, 0xe55a52acu, 0x202fdb52u, 0x94478d74u, 0x69fa07a4u, 0x2b926343u, 0xa7390e85u };
 static uint32_t h, now; static int32_t b[256];
 static void run(int blocks)
 {
@@ -31,7 +31,7 @@ int main(void)
 {
     vs_engine_init();
     vs_engine_new_project(); vs_engine_apply_all();   /* start from the same place whichever project boots */
-    for (unsigned l = 0; l < TK_LINES; ++l) { tk_cur[l] = m.tk_len[l]; tk_gn[l] = m.tk_g[l]; }
+    for (unsigned l = 0; l < TK_LINES; ++l) { tk_al_n[l] = m.tk_al[l]; tk_cur[l] = m.tk_len[l] - (tk_al_n[l] << 8); tk_gn[l] = m.tk_g[l]; }
     for (unsigned t = 0; t < VS_TRACKS; ++t) {
         h = 2166136261u;
         for (unsigned i = 0; i < VS_BUILTIN; ++i) {

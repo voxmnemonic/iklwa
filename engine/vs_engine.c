@@ -215,6 +215,8 @@ struct vs_voice {
 struct vs_layer { uint32_t car, mod, mot, drift, inc; int32_t fb, gl, gr, idx; };
 static struct vs_layer lay[4];
 static int32_t dr_ic[2][2], dr_dcx[2], dr_dcy[2], dr_nz;            /* its second side's filter state, breath */
+#define WIDE_SIZE 512u
+static int16_t wide_buf[WIDE_SIZE]; static unsigned wide_w; static int32_t wide_lp;   /* LEAD's width */
 static int32_t ld_s[4], ld_g, ld_i;                                 /* BASS's ladder: four stages, and its coefficients now, Q24 */
 /* LEAD: the table that is playing, worked out from its recipe when it is
  * picked: eight waves, each an odd half turn (the other half is its negative)
@@ -248,7 +250,7 @@ static struct vs_voice voice[VS_TRACKS];
 /* Master derived values */
 static struct vs_master {
     uint32_t ch_rate, ch_width; int32_t ch_depth_q16, ch_ret;
-    int32_t tk_len[8], tk_g[8];                       /* line lengths Q8 (half-rate samples), loop gains Q24 */
+    int32_t tk_len[8], tk_al[8], tk_g[8];                     /* line lengths Q8 (half-rate samples), loop gains Q24 */
     int32_t tk_c, tk_s, tk_ap, tk_lp, tk_hp;          /* mixing angle, diffusion, tone */
     int32_t tk_drive, tk_make, tk_mod, tk_sink, tk_ret; int tk_node, tk_rise;
     uint32_t tk_lfo;
@@ -296,16 +298,22 @@ static int16_t cho_buf[CHO_SIZE];       /* Q13 */ static unsigned cho_w; static 
  * plugin, in fixed point at half the sample rate. */
 #define TK_LINES 8
 #ifndef TK_SIZE
-#define TK_SIZE 2304u                   /* 104 ms at 22.05 kHz */
+#define TK_SIZE 3200u                   /* 145 ms at 22.05 kHz */
 #endif
-static int16_t tk_buf[TK_LINES][TK_SIZE];   /* Q13: +-4 */
+static int16_t tk_buf[TK_LINES][TK_SIZE];   /* Q14: +-2 */
 static unsigned tk_w;
+/* The last quarter of each line, up to these, is an allpass: every pass comes
+ * back denser than it went in. The rounding of a write is carried to the next
+ * one, or quiet tails turn to grit and their lows die early. */
+#define TK_AL 384u
+static const uint16_t tk_al_max[TK_LINES] = { 241, 307, 199, 353, 163, 283, 337, 223 };
+static int32_t tk_al_buf[TK_LINES][TK_AL]; static unsigned tk_al_w; static int32_t tk_al_n[TK_LINES], tk_err[TK_LINES];
 static int32_t tk_cur[TK_LINES];            /* read distance now, Q8 */
 static int32_t tk_lp_s[TK_LINES], tk_hp_s[TK_LINES], tk_dc[TK_LINES], tk_gn[TK_LINES];
 static int32_t tk_out;                      /* the return, gliding */
 static int32_t tk_env, tk_lim = Q24; static uint32_t tk_lfo_ph;
 static const uint16_t tk_ap_len[3] VS_AUDIO_DATA = { 281, 199, 104 };
-static int16_t tk_ap_buf[3][284]; /* Q13 */ static unsigned tk_ap_i[3];
+static int32_t tk_ap_buf[3][284]; static unsigned tk_ap_i[3];
 #define SH_SIZE 1024u                       /* the octave shifter that makes it SINK (or rise) */
 static int16_t sh_buf[SH_SIZE]; static unsigned sh_w; static uint32_t sh_ph; static int32_t sh_lp, sh_amt, sh_hp;
 static int tk_phase; static int32_t tk_in_g = Q24;
@@ -430,6 +438,30 @@ VS_SHARED void dirt_run(const struct vs_dirt *d, int32_t *buf, unsigned n, int32
     }
 }
 #undef DIRT_LOOP
+/* Between a rate and twice it: the TANK runs at half, the dirt at double: an 11-tap half-band filter. The
+ * midpoint of the six samples around it, h[0], h[s], .. h[5 s]: h[2 s], h[3 s]
+ * are the nearest. Keeps what is over the lower rate's half from folding down into what is heard. */
+VS_INLINE int32_t half_mid(const int32_t *h, unsigned s)
+{
+    return MULQ(h[2 * s] + h[3 * s], 150 << 16, 24) - MULQ(h[s] + h[4 * s], 25 << 16, 24) + MULQ(h[0] + h[5 * s], 3 << 16, 24);
+}
+/* A track's dirt, at twice the rate: what it adds over the top of hearing goes
+ * there, instead of back down as notes nobody played. */
+#define OS_RUN 32u
+struct vs_os { int32_t up[5], dn[10]; };
+static struct vs_os os_state[4];                    /* BASS, LEAD, DRONE's two sides */
+VS_SHARED void dirt_twice(const struct vs_dirt *d, struct vs_os *o, int32_t *buf, unsigned n, int32_t dgain)
+{
+    static int32_t up[OS_RUN + 5], hi[2 * OS_RUN + 10];
+    for (unsigned i = 0; i < 5; ++i) up[i] = o->up[i];
+    for (unsigned i = 0; i < 10; ++i) hi[i] = o->dn[i];
+    for (unsigned k = 0; k < n; ++k) up[5 + k] = buf[k];
+    for (unsigned k = 0; k < n; ++k) { hi[10 + 2 * k] = up[k + 2]; hi[11 + 2 * k] = half_mid(up + k, 1); }
+    dirt_run(d, hi + 10, 2 * n, dgain);
+    for (unsigned k = 0; k < n; ++k) buf[k] = (hi[5 + 2 * k] + half_mid(hi + 2 * k, 2)) >> 1;
+    for (unsigned i = 0; i < 5; ++i) o->up[i] = up[n + i];
+    for (unsigned i = 0; i < 10; ++i) o->dn[i] = hi[2 * n + i];
+}
 VS_CTRL static __attribute__((noinline)) void dirt_setup(struct vs_dirt *d, int drive, int type, int shape, int bias, int mix, int max_gain)
 {
     d->drive_q16 = 65536 + (int32_t)((int64_t)drive * drive * max_gain * 65536 / 16129);
@@ -801,11 +833,13 @@ VS_CTRL static void recompute_master(struct vs_master *o, const uint8_t *p)
     o->ch_ret = p[VS_M_CHRET] * p[VS_M_CHRET] * 1300;
     /* the tank */
     {   int dense = p[VS_M_DENSE], v = p[VS_M_TIME];
-        int32_t top = (int32_t)((TK_SIZE - 180u) << 8), len = (150 << 8) + (int32_t)((int64_t)(top - (150 << 8)) * v * v / 16129);
+        /* up to 96 ms as v^2, and the rest as v^4: short settings stay as tight as they were in v1 */
+        const int32_t vv = v * v, len = (150 << 8) + (int32_t)(((int64_t)(1974 << 8) * vv + (int64_t)((TK_SIZE - 2304u) << 8) * vv / 16129 * vv) / 16129);
         int32_t g = regen_q24(p[VS_M_REGEN]);
         for (unsigned i = 0; i < TK_LINES; ++i) {
             int32_t shr = tk_spread[i] * dense / 127;         /* out of 256 */
             o->tk_len[i] = (len - (int32_t)(((int64_t)len * shr) >> 8)) & ~255;
+            o->tk_al[i] = clampi32(o->tk_len[i] >> 10, 1, tk_al_max[i]);
             o->tk_g[i] = Q24 - (int32_t)(((int64_t)(Q24 - g) * (256 - shr)) >> 8);   /* they die together */
         }
         uint32_t th = (uint32_t)root(dense * 132104) * 32u;   /* to an eighth of a turn */
@@ -947,26 +981,26 @@ static const uint8_t default_master[VS_NMPARAM] = {
 struct stock { char name[VS_NAME_LEN]; uint8_t master[VS_NMPARAM]; const char *notes; };
 static const struct stock stocks[VS_STOCKS] = {
     { "BLACK MOTOR ",   /* CUdGEL has the drums, in a project of the same name */
-      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 110, 20, 50,   5, 110, 44, 110,   66, 44, 127, 104,   147, 0, 4, 2 },
+      { 40, 70, 110, 84,   104, 76, 84, 46,   36, 48, 40, 54,   5, 100, 60, 64,   114, 14, 118, 112,   147, 0, 4, 2 },
       /* the engine turning over */ ".101@101.101@101.101@101.1A1D101.101@101.101@101.101@101P1A1T1D1|.3@1.2D1.3@1.2A1.2|%0@!0@|"
       /* the drill, and a struck pipe that never lands in the same place */ "@1010111@101A101@101011101A1D1T1|P1.2@1.2D1.2@1.2A1.3@1.2@1.4|0P!1@$4@|"
       /* flat out: a slow scream over it */ "@2.1P101@1A1P1@2.1P1D1@1T1P1|@6!A6D4@6$E6D4|.2@2.2@2.2@2.2!A2|" },
     { "GRAVE WEIGHT",   /* the same, slower and with more on top of it */
-      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 78, 20, 50,   5, 110, 44, 110,   84, 44, 127, 104,   104, 0, 2, 2 },
+      { 40, 70, 110, 84,   110, 84, 100, 42,   40, 48, 44, 48,   5, 100, 60, 64,   114, 14, 116, 112,   104, 0, 2, 2 },
       /* the riff */ "@602D4@8.2A202A2T4|.8P8.8T4D4|@@!D8A8|"
       /* the crawl */ "@101.101P2.2@1.101.1A2.2@101.101P2.2T1.1D1.1A2P2|@8.8$A8D8|0P!1@$4@|" },
     { "FUNERAL TOLL",   /* a march for one machine: the plate is its drum */
-      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 78, 20, 50,   5, 110, 44, 110,   84, 44, 127, 104,   100, 0, 0, 2 },
+      { 40, 70, 110, 84,   112, 86, 104, 40,   36, 0, 48, 46,   5, 100, 60, 64,   114, 14, 116, 112,   100, 0, 0, 2 },
       /* the riff */ "@602D4A4@82232T4|.8@6.1@1.8@4@2P2|%@P|"
       /* the march */ "@3010212@301T2D2|P2.2@2.2@1@1.2X2.2|@8!A4D4|"
       /* the end */ "@2.2@2.2A2.2D2.2|.8P4.2P2|@@%D@|" },
     { "BODY COUNT  ",   /* sixteenths, a struck plate for a backbeat */
-      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 110, 20, 50,   5, 110, 44, 110,   60, 44, 127, 104,   150, 0, 2, 2 },
+      { 40, 70, 110, 84,   104, 72, 78, 48,   36, 48, 40, 60,   5, 100, 60, 64,   112, 14, 118, 112,   150, 0, 2, 2 },
       /* the drill */ "@10101A1@10101D1@10101A1P101T1D1|.4@2.101.4@2P101|@HA8|"
       /* the push */ "@1P1.101@1.1P1A1@1P1.101D1.1T1A1|.4@1.2A1.4@1.1X1T1|@30302@3A3D2|"
       /* the break */ "@2.1P1.2@101@2.1T1A1D1P1T1|.4@1.3.3P1X1P1T1P1|%@P'AP|" },
     { "NO LIGHT    ",   /* a wall of noise with something moving inside it */
-      { 40, 70, 110, 30,   70, 60, 30, 60,   84, 110, 20, 50,   5, 110, 44, 110,   96, 44, 127, 104,   80, 0, 4, 2 },
+      { 40, 70, 110, 84,   116, 90, 110, 38,   40, 48, 56, 44,   5, 100, 60, 64,   127, 14, 114, 112,   80, 0, 4, 2 },
       /* below */ "@6P2@8A6P2D8|.4T4.8@6.2$A4.4|&0P$1@'0@|"
       /* deeper */ "P4@4T4D4P4@4X2T2A4|@@$D8|#0P&1@%4@|" },
 };
@@ -991,9 +1025,9 @@ static const uint8_t scene_set[][4] = {
     SM(ALL, 0, 0, VS_SHAPE + 1), SM(ALL, 0, 1, 5), SM(ALL, 0, 2, 100), SM(ALL, 0, 3, 1),
     SK(0x0c14u, 0, VS_DRIVE, 22), SK(0x0c14u, 0, VS_SHAPE, 14),
     /* LEAD: the plate folded too, the voices rasped */
-    SK(ALL, 1, VS_DRIVE, 96), SK(0x06efu, 1, VS_TUNE, 60), SM(ALL, 1, 0, VS_SUB + 1), SM(ALL, 1, 1, 6), SM(ALL, 1, 2, 104),
+    SK(ALL, 1, VS_DRIVE, 56), SK(0x06efu, 1, VS_TUNE, 42), SK(0x06efu, 1, VS_DECAY, 100), SK(ALL, 1, VS_CUT, 80), SK(ALL, 1, VS_CHO, 72), SK(ALL, 1, VS_VRB, 84), SM(ALL, 1, 0, VS_SUB + 1), SM(ALL, 1, 1, 6), SM(ALL, 1, 2, 104),
     /* DRONE: driven hard, and swelling */
-    SK(ALL, 2, VS_DRIVE, 100), SK(ALL, 2, VS_DTYPE, 100), SK(ALL, 2, VS_SHAPE, 60), SK(ALL, 2, VS_FDBK, 90), SK(ALL, 2, VS_INDEX, 72), SK(ALL, 2, VS_CUT, 84),
+    SK(ALL, 2, VS_DRIVE, 100), SK(ALL, 2, VS_DTYPE, 100), SK(ALL, 2, VS_SHAPE, 60), SK(ALL, 2, VS_FDBK, 90), SK(ALL, 2, VS_INDEX, 72), SK(ALL, 2, VS_CUT, 80), SK(ALL, 2, VS_CHO, 64), SK(ALL, 2, VS_VRB, 84),
     SM(ALL, 2, 0, VS_INDEX + 1), SM(ALL, 2, 1, 6), SM(ALL, 2, 2, 110), SM(ALL, 2, 3, 1),
 };
 #undef SK
@@ -1205,7 +1239,7 @@ VS_CTRL void vs_engine_init(void)
     for (unsigned k = 0; k < 4; ++k) { lay[k].mot = k * 0x3a000000u; lay[k].drift = k * 0x51000000u; }
     vs_engine_load_stock(VS_BOOT_STOCK);
     vs_engine_apply_all();
-    for (unsigned l = 0; l < TK_LINES; ++l) { tk_cur[l] = m.tk_len[l]; tk_gn[l] = m.tk_g[l]; }
+    for (unsigned l = 0; l < TK_LINES; ++l) { tk_al_n[l] = m.tk_al[l]; tk_cur[l] = m.tk_len[l] - (tk_al_n[l] << 8); tk_gn[l] = m.tk_g[l]; }
 }
 
 void vs_flash_busy(int busy) { flash_busy = (uint8_t)(busy != 0); }
@@ -1565,14 +1599,14 @@ VS_RARE void silence_all(void)
         v->amp = v->fenv = 0; v->astage = 0; v->ratchet_left = 0; v->gate_left = 0;
         v->ic1 = v->ic2 = v->dc_x = v->dc_y = 0;
     }
-    zero32(ld_s, 4);
+    zero32(ld_s, 4); zero32((int32_t *)os_state, sizeof os_state / 4); zero16(wide_buf, WIDE_SIZE);
     for (unsigned i = 0; i < 2; ++i) dr_ic[i][0] = dr_ic[i][1] = dr_dcx[i] = dr_dcy[i] = 0;
     zero16(cho_buf, CHO_SIZE);
     for (unsigned k = 0; k < TK_LINES; ++k) {
         tk_lp_s[k] = tk_hp_s[k] = tk_dc[k] = 0;
-        zero16(tk_buf[k], TK_SIZE);
+        zero16(tk_buf[k], TK_SIZE); zero32(tk_al_buf[k], TK_AL); tk_err[k] = 0;
     }
-    for (unsigned k = 0; k < 3; ++k) zero16(tk_ap_buf[k], 284);
+    for (unsigned k = 0; k < 3; ++k) zero32(tk_ap_buf[k], 284);
     zero16(sh_buf, SH_SIZE);
     sh_lp = sh_hp = tk_env = 0; tk_lim = Q24;
     zero32(tk_dn, 10); zero32(tk_ul, 5); zero32(tk_ur, 5);
@@ -1602,6 +1636,7 @@ VS_RARE void drain_ring(struct vs_ring *r)
  * the effects then go through the run. A run never crosses an event (a step
  * or a ratchet repeat). */
 #define SEG 32u
+_Static_assert(SEG <= OS_RUN, "a run fits the dirt");
 VS_INLINE int32_t ramp(int32_t s, int32_t e, unsigned len)
 {
     return len == SEG ? (e - s) / (int32_t)SEG : (e - s) / (int32_t)len;
@@ -1729,11 +1764,11 @@ VS_INLINE void gains(const struct vs_voice *v, const struct vs_coef *c, int32_t 
     *s = MULQ(g, Q24 - MULQ(d, dk_s, 24), 24); *e = MULQ(g, Q24 - MULQ(d, dk_e, 24), 24);
 }
 /* What BASS and LEAD share: their amplitude and dirt, then their places in the mix */
-VS_SHARED void amp_run(const struct vs_voice *v, const struct vs_coef *c, unsigned n, int32_t a_s)
+VS_SHARED void amp_run(struct vs_os *o, const struct vs_voice *v, const struct vs_coef *c, unsigned n, int32_t a_s)
 {
     const int32_t da = ramp(a_s, v->amp, n);
     for (unsigned k = 0; k < n; ++k, a_s += da) xb[k] = MULQ(xb[k], a_s, 30);
-    dirt_run(&c->d, xb, n, (int32_t)(((int64_t)c->d.drive_q16 * v->drive_boost) >> 16));
+    dirt_twice(&c->d, o, xb, n, (int32_t)(((int64_t)c->d.drive_q16 * v->drive_boost) >> 16));
 }
 VS_SHARED void mono_out(struct vs_voice *v, const struct vs_coef *c, unsigned n)
 {
@@ -1779,7 +1814,7 @@ VS_SHARED void bass_run(unsigned n)
     }
     if (c->noise) { uint32_t r = v->rng; for (unsigned k = 0; k < n; ++k) xb[k] += MULQ(white_s(&r), c->noise, 24); v->rng = r; }
     ladder_run(v, c, xb, n);
-    amp_run(v, c, n, a_s);
+    amp_run(&os_state[0], v, c, n, a_s);
     mono_out(v, c, n);
 }
 
@@ -1821,10 +1856,18 @@ VS_SHARED void lead_run(unsigned n)
         uint32_t inc = (uint32_t)(((uint64_t)pitch * c->osc_mul[2]) >> 16);
         wave_run(&v->ph[1], inc, clampi32(from + c->pos2, 0, WT_TOP), clampi32(to + c->pos2, 0, WT_TOP), MULQ(c->osc_mix[2], K_Q24(0.7), 24), n);
     }
-    amp_run(v, c, n, a_s);
+    amp_run(&os_state[1], v, c, n, a_s);
     const struct vs_filt f = filt_of(v, c);
     filt_run(&f, c, xb, n, &v->ic1, &v->ic2);
     mono_out(v, c, n);
+    /* its width: itself 11 ms ago, without its lows, one way on the left and the other on the right. In mono it is gone. */
+    const int32_t wl = MULQ(c->pan_l, K_Q24(0.5), 24), wr = MULQ(c->pan_r, K_Q24(0.5), 24);
+    for (unsigned k = 0; k < n; ++k) {
+        const int32_t d = wide_buf[(wide_w - 485u) & (WIDE_SIZE - 1u)] * 2048;
+        wide_buf[wide_w] = (int16_t)clampi32(xb[k] >> 11, -32767, 32767); wide_w = (wide_w + 1u) & (WIDE_SIZE - 1u);
+        wide_lp += (d - wide_lp) >> 5;
+        bus_l[k] += MULQ(d - wide_lp, wl, 24); bus_r[k] -= MULQ(d - wide_lp, wr, 24);
+    }
 }
 
 /* DRONE: four FM layers stacked on the note, each drifting on its own, wide */
@@ -1875,7 +1918,7 @@ VS_SHARED void drone_run(unsigned n)
         for (unsigned k = 0; k < n; ++k, ak += da) { xb[k] = MULQ(xb[k], ak, 30); xc[k] = MULQ(xc[k], ak, 30); } }
     if (c->d.mix) {
         const int32_t dg = (int32_t)(((int64_t)c->d.drive_q16 * v->drive_boost) >> 16);
-        dirt_run(&c->d, xb, n, dg); dirt_run(&c->d, xc, n, dg);
+        dirt_twice(&c->d, &os_state[2], xb, n, dg); dirt_twice(&c->d, &os_state[3], xc, n, dg);
     }
     const struct vs_filt f = filt_of(v, c);
     int32_t g_s, g_e; gains(v, c, &g_s, &g_e);
@@ -1909,13 +1952,6 @@ VS_INLINE unsigned run_length(unsigned max)
     return len;
 }
 
-/* Between the full rate and the TANK's half: an 11-tap half-band filter. The
- * midpoint of the six samples around it, h[0], h[s], .. h[5 s]: h[2 s], h[3 s]
- * are the nearest. Keeps what is over 11 kHz from folding into the tail. */
-VS_INLINE int32_t half_mid(const int32_t *h, unsigned s)
-{
-    return MULQ(h[2 * s] + h[3 * s], 150 << 16, 24) - MULQ(h[s] + h[4 * s], 25 << 16, 24) + MULQ(h[0] + h[5 * s], 3 << 16, 24);
-}
 /* The TANK over a run: bus_vrb in, its two sides added to the mix. */
 VS_SHARED void tank_run(unsigned len, unsigned perf)
 {
@@ -1942,10 +1978,10 @@ VS_SHARED void tank_run(unsigned len, unsigned perf)
         tk_phase = ph; tk_in_g = g; }
     if (nh) {
         for (unsigned a = 0; a < 3; ++a) {                  /* diffusion, as much as DENSE asks for */
-            int16_t *b = tk_ap_buf[a]; const unsigned n = tk_ap_len[a]; unsigned p = tk_ap_i[a]; const int32_t g = m.tk_ap;
+            int32_t *b = tk_ap_buf[a]; const unsigned n = tk_ap_len[a]; unsigned p = tk_ap_i[a]; const int32_t g = m.tk_ap;
             for (unsigned k = 0; k < nh; ++k) {
-                int32_t d = (int32_t)b[p] * 2048, w = tin[k] + MULQ(d, g, 24);
-                b[p] = (int16_t)clampi32(shr_tz(w, 11), -32767, 32767);
+                int32_t d = b[p], w = tin[k] + MULQ(d, g, 24);
+                b[p] = clampi32(w, -(4 << 24), 4 << 24);
                 tin[k] = d - MULQ(w, g, 24);
                 if (++p >= n) p = 0;
             }
@@ -1965,7 +2001,8 @@ VS_SHARED void tank_run(unsigned len, unsigned perf)
             int32_t rd = tk_cur[l], to;
             if (frozen) to = rd & ~255;
             else {
-                int32_t goal = m.tk_len[l] + (mod ? MULQ(mod, (Q24 + lut_sin(tk_lfo_ph * (1u + (l & 1u)) + (l << 29))) >> 1, 24) : 0);
+                const int32_t n = tk_al_n[l] += (m.tk_al[l] > tk_al_n[l]) - (m.tk_al[l] < tk_al_n[l]);
+                int32_t goal = m.tk_len[l] - (n << 8) + (mod ? MULQ(mod, (Q24 + lut_sin(tk_lfo_ph * (1u + (l & 1u)) + (l << 29))) >> 1, 24) : 0);
                 if (goal > (int32_t)((TK_SIZE - 20u) << 8)) goal = (int32_t)((TK_SIZE - 20u) << 8);
                 int32_t d = goal - rd; d = iabs(d) > 64 ? d >> 5 : d;
                 to = rd + clampi32(d, -(int32_t)nh * 128, (int32_t)nh * 128);
@@ -1987,7 +2024,7 @@ VS_SHARED void tank_run(unsigned len, unsigned perf)
                 unsigned i0 = (unsigned)rp >> 8, i1 = i0 + 1u; int32_t f = rp & 255;
                 if (i0 >= TK_SIZE) i0 -= TK_SIZE;
                 if (i1 >= TK_SIZE) i1 -= TK_SIZE;
-                int32_t a = b[i0], y = (a * 256 + (b[i1] - a) * f) * 8;
+                int32_t a = b[i0], y = (a * 256 + (b[i1] - a) * f) * 4;
                 o[k] = y;
             }
             tk_cur[l] = to;
@@ -2049,17 +2086,28 @@ VS_SHARED void tank_run(unsigned len, unsigned perf)
             }
             sh_lp = lp; sh_hp = hp;
         }
+        const int32_t ag = MULQ(m.tk_ap, K_Q24(0.8), 24); const int carry = !frozen && tail_cap < 1400;
         for (unsigned l = 0; l < TK_LINES; ++l) {
-            int16_t *b = tk_buf[l]; const int32_t *o = tv[l]; const int s = sg[l]; unsigned w = tk_w; int32_t g = MULQ(lk, tk_gn[l], 24);
+            int16_t *b = tk_buf[l]; int32_t *z = tk_al_buf[l]; const int32_t *o = tv[l]; const int s = sg[l]; unsigned w = tk_w; int32_t g = MULQ(lk, tk_gn[l], 24);
             const int32_t dg = MULQ(dl, tk_gn[l], 24);
+            unsigned aw = tk_al_w, ar = aw + TK_AL - (unsigned)tk_al_n[l]; int32_t err = carry ? tk_err[l] : 0;
+            if (ar >= TK_AL) ar -= TK_AL;
             for (unsigned k = 0; k < nh; ++k, g += dg) {
                 int32_t x = frozen ? o[k] : MULQ(o[k], g, 24);
                 x += s > 0 ? tin[k] >> 1 : -(tin[k] >> 1);
                 /* toward zero, so tails die; to the nearest under ENTOMB, so they do not */
-                b[w] = (int16_t)clampi32(frozen ? (x + 1024) >> 11 : shr_tz(x, 11), -32767, 32767);
+                const int32_t d = z[ar], y = clampi32(x + MULQ(d, ag, 24), -(4 << 24), 4 << 24);
+                z[aw] = y; x = d - MULQ(y, ag, 24) + err;
+                const int32_t q = clampi32(frozen ? (x + 512) >> 10 : shr_tz(x, 10), -32767, 32767);
+                b[w] = (int16_t)q;
+                if (carry) { err = clampi32(x - q * 1024, -1024, 1024); err -= err >> 4; }
                 if (++w >= TK_SIZE) w = 0;
+                if (++aw >= TK_AL) aw = 0;
+                if (++ar >= TK_AL) ar = 0;
             }
+            tk_err[l] = err;
         }
+        tk_al_w += nh; if (tk_al_w >= TK_AL) tk_al_w -= TK_AL;
         tk_w += nh; if (tk_w >= TK_SIZE) tk_w -= TK_SIZE;
     }
     /* back to the full rate, ducked, into the mix */
