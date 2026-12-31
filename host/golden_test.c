@@ -3,7 +3,7 @@
  * the new ones to paste here. */
 #include <stdio.h>
 #include "../engine/vs_engine.c"
-static const uint32_t want[VS_STOCKS + VS_TRACKS] = { 0xf075fbe0u, 0x64b2d81fu, 0xe55a52acu, 0x202fdb52u, 0xff92e352u, 0xaf358aa3u, 0xab36d745u, 0xaadab4afu };
+static const uint32_t want[VS_STOCKS + VS_TRACKS] = { 0xf075fbe0u, 0x64b2d81fu, 0xe55a52acu, 0x202fdb52u, 0x4ead1978u, 0xa029837cu, 0x44834992u, 0x68249a6au };
 static uint32_t h, now; static int32_t b[256];
 static void run(int blocks)
 {
