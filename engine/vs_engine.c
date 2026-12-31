@@ -969,10 +969,11 @@ static const uint8_t default_master[VS_NMPARAM] = {
 };
 
 /* ---- the stock projects ----
- * Hard industrial: folded basses, struck plates, drones driven until they
+ * Mostly hard industrial: folded basses, struck plates, drones driven until they
  * grind. Each has its own tempo, key and effects, a few patterns and the song
- * that plays them; every pattern has its own sounds (scenes). The first two
- * are halves of a pair with CUdGEL. The notes are pairs:
+ * that plays them; every pattern has its own sounds (scenes). BLACK MOTOR,
+ * two slower ones built like it and two of dark ambient: each is half of a pair with CUdGEL, which
+ * has the drums under the same name, tempo, key and pattern numbers. The notes are pairs:
  * what, then for how many steps (the character less '0'). What: '.' nothing,
  * '-' the last note goes on, '0'-'?' step 0-15 of the scale, '@'-'O' the same
  * accented, 'P'-'_' rolled. A '!'-'(' in front is that step's bend (1-3 up,
@@ -985,54 +986,54 @@ static const struct stock stocks[VS_STOCKS] = {
       /* the engine turning over */ ".101@101.101@101.101@101.1A1D101.101@101.101@101.101@101P1A1T1D1|.3@1.2D1.3@1.2A1.2|%0@!0@|"
       /* the drill, and a struck pipe that never lands in the same place */ "@1010111@101A101@101011101A1D1T1|P1.2@1.2D1.2@1.2A1.3@1.2@1.4|0P!1@$4@|"
       /* flat out: a slow scream over it */ "@2.1P101@1A1P1@2.1P1D1@1T1P1|@6!A6D4@6$E6D4|.2@2.2@2.2@2.2!A2|" },
-    { "GRAVE WEIGHT",   /* the same, slower and with more on top of it */
-      { 40, 70, 110, 84,   110, 84, 100, 42,   40, 48, 44, 48,   5, 100, 60, 64,   114, 14, 116, 112,   104, 0, 2, 2 },
-      /* the riff */ "@602D4@8.2A202A2T4|.8P8.8T4D4|@@!D8A8|"
-      /* the crawl */ "@101.101P2.2@1.101.1A2.2@101.101P2.2T1.1D1.1A2P2|@8.8$A8D8|0P!1@$4@|" },
-    { "FUNERAL TOLL",   /* a march for one machine: the plate is its drum */
-      { 40, 70, 110, 84,   112, 86, 104, 40,   36, 0, 48, 46,   5, 100, 60, 64,   114, 14, 116, 112,   100, 0, 0, 2 },
-      /* the riff */ "@602D4A4@82232T4|.8@6.1@1.8@4@2P2|%@P|"
-      /* the march */ "@3010212@301T2D2|P2.2@2.2@1@1.2X2.2|@8!A4D4|"
-      /* the end */ "@2.2@2.2A2.2D2.2|.8P4.2P2|@@%D@|" },
-    { "BODY COUNT  ",   /* sixteenths, a struck plate for a backbeat */
-      { 40, 70, 110, 84,   104, 72, 78, 48,   36, 48, 40, 60,   5, 100, 60, 64,   112, 14, 118, 112,   150, 0, 2, 2 },
-      /* the drill */ "@10101A1@10101D1@10101A1P101T1D1|.4@2.101.4@2P101|@HA8|"
-      /* the push */ "@1P1.101@1.1P1A1@1P1.101D1.1T1A1|.4@1.2A1.4@1.1X1T1|@30302@3A3D2|"
-      /* the break */ "@2.1P1.2@101@2.1T1A1D1P1T1|.4@1.3.3P1X1P1T1P1|%@P'AP|" },
-    { "NO LIGHT    ",   /* a wall of noise with something moving inside it */
-      { 40, 70, 110, 84,   116, 90, 110, 38,   40, 48, 56, 44,   5, 100, 60, 64,   127, 14, 114, 112,   80, 0, 4, 2 },
-      /* below */ "@6P2@8A6P2D8|.4T4.8@6.2$A4.4|&0P$1@'0@|"
-      /* deeper */ "P4@4T4D4P4@4X2T2A4|@@$D8|#0P&1@%4@|" },
+    { "SLOW HAMMER ",   /* dark ambient: a drone, a voice, and room for CUdGEL's muted drums */
+      { 40, 90, 120, 104,   118, 100, 112, 42,   14, 0, 64, 58,   5, 44, 90, 30,   124, 0, 104, 116,   112, 0, 2, 0 },
+      /* first light: no bass */ ".p|.@2@.@4@|!0P&5P|"
+      /* under water, a bell */ "0H.83H.8|.64:.42<.:7:.428|#0P!3P|"
+      /* the voice gives way */ "0P5P|7@6@4@.@|&0P#5P|" },
+    { "TAR ENGINE  ",   /* darker, and slower to move */
+      { 36, 90, 120, 104,   120, 104, 118, 36,   18, 0, 72, 46,   5, 44, 100, 30,   127, 0, 98, 116,   100, 0, 0, 1 },
+      /* under it: the drone alone, then one voice */ ".p|.`0@|!0P!1P|"
+      /* something turns, a bell out of time */ "0P1P|.44<.61:.44<.808|0P!1P|"
+      /* it breathes */ "0@1@0@.@|.@4@1@0@|$0P%1P|" },
+    { "COLD FURNACE",   /* half time on top, the motor underneath */
+      { 40, 70, 110, 84,   112, 86, 104, 40,   38, 48, 46, 46,   5, 100, 60, 64,   114, 14, 116, 112,   92, 0, 4, 2 },
+      /* cold */ "@201.1@4.101.2A4@201.1@4.101.2A4@201.1@4.101.2A4@201.1@4.101.2D2T2|.8@4.4.@.8@4.4.8@4D4|@P%A@$D@|"
+      /* lit */ "@101.2@4@101.2A2.2@101.2@4@101.2A2.2@101.2@4@101.2A2.2@101.2@4A2D2T2.2|@HD8@@E8D8|0P!1@$4@|" },
+    { "DEAD WEIGHT ",   /* the slowest */
+      { 40, 70, 110, 84,   114, 88, 108, 38,   40, 48, 50, 44,   5, 100, 60, 64,   114, 14, 114, 112,   80, 0, 1, 2 },
+      /* dragged */ "@4.201.1@4.4@4.201.1@4.4@4.201.1@4.4@4.201.1@4D2T2|.8P4.4.@.8P4.4.8@4D4|%@P0P|"
+      /* dropped */ "@20101@4@20101D2.2@20101@4@20101D2.2@20101@4@20101D2.2@20101@4A2.2D2T2|P4.4@4.4.4@4.8P4.4@4.4P4.4@4T2P2|@P!A@$D@|" },
 };
 /* The sounds, a line for each pattern: three built-ins and how loud. Then what
  * is different in them: patterns (a bit each), which byte of struct vs_kit, value. */
 #define VS_STOCK_PATS 13
-static const uint8_t stock_first[VS_STOCKS] = { 0, 3, 5, 8, 11 };
+static const uint8_t stock_first[VS_STOCKS] = { 0, 3, 6, 9, 11 };
 static const uint8_t scenes[VS_STOCK_PATS][6] = {
     { 3, 1, 4, 124, 88, 70 }, { 3, 1, 1, 122, 92, 72 }, { 1, 5, 4, 124, 70, 78 },
-    { 2, 1, 1, 122, 92, 78 }, { 1, 5, 3, 122, 72, 86 },
-    { 2, 1, 1, 122, 102, 74 }, { 3, 1, 1, 124, 102, 74 }, { 2, 1, 4, 122, 104, 80 },
-    { 3, 1, 4, 127, 104, 70 }, { 3, 1, 1, 127, 104, 72 }, { 1, 1, 4, 124, 106, 78 },
-    { 1, 5, 3, 122, 74, 92 }, { 2, 4, 3, 122, 78, 94 },
+    { 5, 3, 2, 92, 80, 96 }, { 5, 2, 5, 92, 108, 88 }, { 5, 0, 2, 92, 66, 96 },
+    { 5, 3, 3, 92, 80, 94 }, { 5, 2, 0, 92, 112, 78 }, { 5, 0, 3, 92, 66, 94 },
+    { 2, 1, 3, 124, 102, 86 }, { 3, 5, 1, 122, 74, 78 },
+    { 2, 1, 1, 122, 102, 76 }, { 1, 1, 4, 124, 104, 78 },
 };
 #define SK(q, t, p, v) { (q) & 255u, (q) >> 8, (t) * VS_NPARAM + (p), v }
 #define SM(q, t, k, v) { (q) & 255u, (q) >> 8, offsetof(struct vs_kit, lfo) + (t) * 8 + 4 + (k), v }   /* LFO 2: DEST RATE DEPTH SHAPE */
-#define ALL  0x1fffu
+#define HARD 0x1e07u   /* all but the ambient ones, which play the built-in sounds as they are */
 #define FOLD 60
 static const uint8_t scene_set[][4] = {
     /* BASS: folded, and LFO 2 opens and closes the folds */
-    SK(ALL, 0, VS_DRIVE, 30), SK(ALL, 0, VS_DTYPE, FOLD), SK(ALL, 0, VS_SHAPE, 30), SK(ALL, 0, VS_CUT, 66),
-    SM(ALL, 0, 0, VS_SHAPE + 1), SM(ALL, 0, 1, 5), SM(ALL, 0, 2, 100), SM(ALL, 0, 3, 1),
-    SK(0x0c14u, 0, VS_DRIVE, 22), SK(0x0c14u, 0, VS_SHAPE, 14),
+    SK(HARD, 0, VS_DRIVE, 30), SK(HARD, 0, VS_DTYPE, FOLD), SK(HARD, 0, VS_SHAPE, 30), SK(HARD, 0, VS_CUT, 66),
+    SM(HARD, 0, 0, VS_SHAPE + 1), SM(HARD, 0, 1, 5), SM(HARD, 0, 2, 100), SM(HARD, 0, 3, 1),
+    SK(0x1004u, 0, VS_DRIVE, 22), SK(0x1004u, 0, VS_SHAPE, 14),
     /* LEAD: the plate folded too, the voices rasped */
-    SK(ALL, 1, VS_DRIVE, 56), SK(0x06efu, 1, VS_TUNE, 42), SK(0x06efu, 1, VS_DECAY, 100), SK(ALL, 1, VS_CUT, 80), SK(ALL, 1, VS_CHO, 72), SK(ALL, 1, VS_VRB, 84), SM(ALL, 1, 0, VS_SUB + 1), SM(ALL, 1, 1, 6), SM(ALL, 1, 2, 104),
+    SK(HARD, 1, VS_DRIVE, 56), SK(0x1a07u, 1, VS_TUNE, 42), SK(0x1a07u, 1, VS_DECAY, 100), SK(HARD, 1, VS_CUT, 80), SK(HARD, 1, VS_CHO, 72), SK(HARD, 1, VS_VRB, 84), SM(HARD, 1, 0, VS_SUB + 1), SM(HARD, 1, 1, 6), SM(HARD, 1, 2, 104),
     /* DRONE: driven hard, and swelling */
-    SK(ALL, 2, VS_DRIVE, 100), SK(ALL, 2, VS_DTYPE, 100), SK(ALL, 2, VS_SHAPE, 60), SK(ALL, 2, VS_FDBK, 90), SK(ALL, 2, VS_INDEX, 72), SK(ALL, 2, VS_CUT, 80), SK(ALL, 2, VS_CHO, 64), SK(ALL, 2, VS_VRB, 84),
-    SM(ALL, 2, 0, VS_INDEX + 1), SM(ALL, 2, 1, 6), SM(ALL, 2, 2, 110), SM(ALL, 2, 3, 1),
+    SK(HARD, 2, VS_DRIVE, 100), SK(HARD, 2, VS_DTYPE, 100), SK(HARD, 2, VS_SHAPE, 60), SK(HARD, 2, VS_FDBK, 90), SK(HARD, 2, VS_INDEX, 72), SK(HARD, 2, VS_CUT, 80), SK(HARD, 2, VS_CHO, 64), SK(HARD, 2, VS_VRB, 84),
+    SM(HARD, 2, 0, VS_INDEX + 1), SM(HARD, 2, 1, 6), SM(HARD, 2, 2, 110), SM(HARD, 2, 3, 1),
 };
 #undef SK
 #undef SM
-#undef ALL
+#undef HARD
 #undef FOLD
 VS_CTRL static uint8_t bend_slide(unsigned t) { return t == VS_DRONE_T ? 72 : (uint8_t)(20 + 8 * t); }
 VS_CTRL static void bend_defaults(struct vs_state *s) { for (unsigned t = 0; t < VS_TRACKS; ++t) { s->bend[t][0] = 12; s->bend[t][1] = bend_slide(t); } }

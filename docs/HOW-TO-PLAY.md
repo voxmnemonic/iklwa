@@ -35,18 +35,18 @@ keys light for the steps that play, and a black key for the track you picked.
 
 | | Project | What it is | Patterns |
 |---|---|---|---|
-| S1 | **BLACK MOTOR** | Hard industrial, 147 BPM. Made to play with CUdGEL | 1 the engine turning over, 2 the drill, 3 flat out |
-| S2 | **GRAVE WEIGHT** | The same, slower and heavier, 104 BPM. Made to play with CUdGEL | 1 the riff, 2 the crawl |
-| S3 | **FUNERAL TOLL** | A march, 100 BPM. The struck plate is its drum | 1 the riff, 2 the march, 3 the end |
-| S4 | **BODY COUNT** | Flat-out sixteenths, 150 BPM, with a struck plate for a backbeat | 1 the drill, 2 the push, 3 the break |
-| S5 | **NO LIGHT** | A wall of noise, 80 BPM, with something moving inside it | 1 below, 2 deeper |
+| S1 | **BLACK MOTOR** | Hard industrial, 147 BPM | 1 the engine turning over, 2 the drill, 3 flat out |
+| S2 | **SLOW HAMMER** | Dark ambient, 112 BPM | 1 first light, no bass, 2 under water, a bell, 3 the voice gives way |
+| S3 | **TAR ENGINE** | Dark ambient, darker, 100 BPM | 1 the drone, then one voice, 2 a bell out of time, 3 it breathes |
+| S4 | **COLD FURNACE** | Half time on top, the motor underneath, 92 BPM | 1 cold, 2 lit |
+| S5 | **DEAD WEIGHT** | The slowest, 80 BPM | 1 dragged, 2 dropped |
 
 **To load one:** tap SAVE, turn K1 to it at the top of the list, and tap white key 1. Nothing else needs to be plugged in.
 
 **To hear the rest of it:** hold HOME and tap a white key from 1 up for its patterns. Or turn on its song: tap GLO three times, then
 white key 3.
 
-**With CUdGEL:** BLACK MOTOR and GRAVE WEIGHT are half of a pair. CUdGEL has projects with the same names, also S1 and S2, with the
+**With CUdGEL:** each is half of a pair. CUdGEL has projects with the same names in the same places, S1 to S5, with the
 same tempo, key and pattern numbers. It plays the drums and IKLwA plays the rest.
 
 They are always there, and nothing can save over them. To keep your own version of one, press SAVE on it: FILES moves to your first
