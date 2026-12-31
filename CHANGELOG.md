@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The sound is reworked, and every project sounds different for it.**
+- **The five stock projects are bigger, darker and less crushed:** a long, audible TANK instead of a short metal ring, a real chorus,
+  darker leads an octave lower in most patterns, and more room for the hits.
+- **The TANK is longer and denser.** TIME now reaches 137 ms, and each pass comes back thicker than the last. Short settings stay
+  short. Quiet tails are cleaner, and their low end no longer dies early, so a tail can ring longer at the same REGEN.
+- **Smoother DIRT on every track:** high notes through FUZZ, RASP and FOLD have far less harsh fizz.
+- **LEAD is stereo.** In mono the width disappears and nothing goes missing.
+- Projects and sounds are saved as in v1.1.0 to v1.6.0, so you can go back and forth.
+
 ## v1.6.0
 
 - **A fresh project in two presses:** hold EDIT and press SAVE twice, on any page. It opens on an empty grid with a random brooding name,
