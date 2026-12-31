@@ -26,7 +26,7 @@ between them. He keeps the time. She fills it.
 - **One clock.** Press PLAY on CUdGEL and they wake together: same tempo, new patterns on the same bar.
 - **His pulse, her tide.** CUdGEL's kick can duck IKLwA, so the synth ebbs and swells around the beat.
 - **One gesture, or two.** His punch-ins stay on the drums, or she joins in. Each IKLwA project chooses.
-- **Two songs were written for them both.** BLACK MOTOR and GRAVE WEIGHT are already inside.
+- **Five songs were written for them both.** BLACK MOTOR and four slower ones are already inside.
 - **They talk.** Leave HOME open on both and watch. You are not part of the conversation.
 
 <img src="https://raw.githubusercontent.com/voxmnemonic/CUdGEL/main/docs/screens/talk.png" width="240" alt="CUdGEL's HOME while linked: the Magic Maker says SISTER. WHAT DID THE WORLD BRING?"> <img src="docs/screens/talk.png" width="240" alt="IKLwA's HOME while linked: She Who Weeps says I CAN HEAR YOUR CLOCKS UNDER WATER.">
@@ -78,8 +78,8 @@ machine's clock over MIDI.
   track has its own length, and there are ratchets, accents, pitch bends, a sound lock on any step, song mode and two LFOs a track.
 - **Recording:** play the white keys and your notes land in the pattern, as long as you held them.
 - **18 built-in sounds,** six a track, and room to bury your own.
-- **Five stock projects,** none of them kind: BLACK MOTOR (147 BPM) and GRAVE WEIGHT (104 BPM), made to play with CUdGEL's
-  projects of the same names, and FUNERAL TOLL (a slow march), BODY COUNT (150 BPM) and NO LIGHT (a wall of noise), which need no one else.
+- **Five stock projects,** none of them kind: BLACK MOTOR (147 BPM), SLOW HAMMER (112), TAR ENGINE (100), COLD FURNACE (92) and
+  DEAD WEIGHT (80). They play alone, or with CUdGEL's projects of the same names.
 
 <img src="docs/art/hold.png" width="100%" alt="HOLD THE NOTE UNTIL IT HOLDS YOU.">
 
