@@ -3,8 +3,8 @@
 ## Unreleased
 
 - **The sound is reworked, and every project sounds different for it.**
-- **Four new stock projects, slower, in the mould of BLACK MOTOR:** SLOW HAMMER (112 BPM), TAR ENGINE (100), COLD FURNACE (92) and
-  DEAD WEIGHT (80), ten patterns in all, sparser than BLACK MOTOR and 64 steps long on every track. They take the place of GRAVE WEIGHT, FUNERAL TOLL, BODY COUNT and NO LIGHT. All five are now
+- **Four new stock projects, ten patterns, 64 steps long on every track.** SLOW HAMMER (112 BPM) and TAR ENGINE (100) are dark ambient:
+  drones, voices and a bell in a very long TANK. COLD FURNACE (92) and DEAD WEIGHT (80) are BLACK MOTOR, slower and sparser. They take the place of GRAVE WEIGHT, FUNERAL TOLL, BODY COUNT and NO LIGHT. All five are now
   halves of a pair with CUdGEL. If you want to keep one of the old ones, save it to a slot before you update.
 - **The five stock projects are bigger, darker and less crushed:** a long, audible TANK instead of a short metal ring, a real chorus,
   darker leads an octave lower in most patterns, and more room for the hits.

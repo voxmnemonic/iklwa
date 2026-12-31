@@ -92,7 +92,7 @@ int main(void)
         CHECK(!memcmp(st.name, vs_stock_name(i), VS_NAME_LEN) && st.slot == 0xff && vs_state_valid(&st), "stock %u loaded as %.12s in %u", i, st.name, st.slot);
         for (unsigned q = 0; q < st.song_len; ++q) for (unsigned t = 0; t < VS_TRACKS; ++t) {
             unsigned on = 0; for (unsigned k = 0; k < st.pattern[q].length[t]; ++k) on += st.pattern[q].steps[t][k] & 1u;
-            CHECK(on && (i ? st.pattern[q].length[t] == 64 : !(st.pattern[q].length[t] & 7u)), "stock %u pattern %u: %s has %u notes in %u steps", i, q + 1, vs_track_name(t), on, st.pattern[q].length[t]);
+            CHECK((on || i == 1 || i == 2) && (i ? st.pattern[q].length[t] == 64 : !(st.pattern[q].length[t] & 7u)), "stock %u pattern %u: %s has %u notes in %u steps", i, q + 1, vs_track_name(t), on, st.pattern[q].length[t]);
         }
     }
     key(white[2]); key(white[2]); CHECK(!cleared, "a stock project was cleared");

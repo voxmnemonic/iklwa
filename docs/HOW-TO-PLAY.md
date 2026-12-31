@@ -36,8 +36,8 @@ keys light for the steps that play, and a black key for the track you picked.
 | | Project | What it is | Patterns |
 |---|---|---|---|
 | S1 | **BLACK MOTOR** | Hard industrial, 147 BPM | 1 the engine turning over, 2 the drill, 3 flat out |
-| S2 | **SLOW HAMMER** | The same motor, slower, 112 BPM | 1 the hammer, 2 the plate in threes, 3 all of it, and a scream |
-| S3 | **TAR ENGINE** | Thick and stuck, 100 BPM | 1 idling, 2 in gear, a voice under it, 3 boiling over |
+| S2 | **SLOW HAMMER** | Dark ambient, 112 BPM | 1 first light, no bass, 2 under water, a bell, 3 the voice gives way |
+| S3 | **TAR ENGINE** | Dark ambient, darker, 100 BPM | 1 the drone, then one voice, 2 a bell out of time, 3 it breathes |
 | S4 | **COLD FURNACE** | Half time on top, the motor underneath, 92 BPM | 1 cold, 2 lit |
 | S5 | **DEAD WEIGHT** | The slowest, 80 BPM | 1 dragged, 2 dropped |
 

@@ -78,8 +78,8 @@ machine's clock over MIDI.
   track has its own length, and there are ratchets, accents, pitch bends, a sound lock on any step, song mode and two LFOs a track.
 - **Recording:** play the white keys and your notes land in the pattern, as long as you held them.
 - **18 built-in sounds,** six a track, and room to bury your own.
-- **Five stock projects,** none of them kind: BLACK MOTOR (147 BPM), SLOW HAMMER (112), TAR ENGINE (100), COLD FURNACE (92) and
-  DEAD WEIGHT (80). They play alone, or with CUdGEL's projects of the same names.
+- **Five stock projects,** none of them kind: BLACK MOTOR, COLD FURNACE and DEAD WEIGHT are hard industrial, SLOW HAMMER and
+  TAR ENGINE dark ambient. They play alone, or with CUdGEL's projects of the same names.
 
 <img src="docs/art/hold.png" width="100%" alt="HOLD THE NOTE UNTIL IT HOLDS YOU.">
 

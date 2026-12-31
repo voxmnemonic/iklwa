@@ -969,10 +969,10 @@ static const uint8_t default_master[VS_NMPARAM] = {
 };
 
 /* ---- the stock projects ----
- * Hard industrial: folded basses, struck plates, drones driven until they
+ * Mostly hard industrial: folded basses, struck plates, drones driven until they
  * grind. Each has its own tempo, key and effects, a few patterns and the song
- * that plays them; every pattern has its own sounds (scenes). BLACK MOTOR, and
- * four slower ones built like it: each is half of a pair with CUdGEL, which
+ * that plays them; every pattern has its own sounds (scenes). BLACK MOTOR,
+ * two slower ones built like it and two of dark ambient: each is half of a pair with CUdGEL, which
  * has the drums under the same name, tempo, key and pattern numbers. The notes are pairs:
  * what, then for how many steps (the character less '0'). What: '.' nothing,
  * '-' the last note goes on, '0'-'?' step 0-15 of the scale, '@'-'O' the same
@@ -986,16 +986,16 @@ static const struct stock stocks[VS_STOCKS] = {
       /* the engine turning over */ ".101@101.101@101.101@101.1A1D101.101@101.101@101.101@101P1A1T1D1|.3@1.2D1.3@1.2A1.2|%0@!0@|"
       /* the drill, and a struck pipe that never lands in the same place */ "@1010111@101A101@101011101A1D1T1|P1.2@1.2D1.2@1.2A1.3@1.2@1.4|0P!1@$4@|"
       /* flat out: a slow scream over it */ "@2.1P101@1A1P1@2.1P1D1@1T1P1|@6!A6D4@6$E6D4|.2@2.2@2.2@2.2!A2|" },
-    { "SLOW HAMMER ",   /* slower, the hammer lands where the snare is */
-      { 40, 70, 110, 84,   106, 78, 90, 44,   38, 48, 42, 52,   5, 100, 60, 64,   114, 14, 118, 112,   112, 0, 2, 2 },
-      /* the hammer */ "@201.1@201.1@2.2A2.2@201.1@201.1@2.2A2.2@201.1@201.1@2.2A2.2@201.1@201.1@2D2T2A2|.<@4.<@4.<@4.4@4.4D4|%@P!@P|"
-      /* the plate in threes */ "@1.101.1@2.2@1.101.1A2.2@1.101.1@2.2@1.101.1A2.2@1.101.1@2.2@1.101.1A2.2@1.101.1@2.2A1.1D1.1T2.2|P3@3@2.8.@P3@3@2.8.4@4.8|@P$AP|"
-      /* all of it, and a scream */ "@2P1.1@2.2@2P1.1D2A2@2P1.1@2.2@2P1.1D2A2@2P1.1@2.2@2P1.1D2A2@2P1.1@2.2A2D2T2P2|@HA8D@.@|%@PA@D@|" },
-    { "TAR ENGINE  ",   /* thick and stuck */
-      { 40, 70, 110, 84,   110, 82, 98, 40,   40, 48, 44, 48,   5, 100, 60, 64,   114, 14, 116, 112,   100, 0, 0, 2 },
-      /* idling */ "@301@401@4.3@301@401@4.3@301@401@4.3@301@401A2D2.3|.@.<@4.@.8P4.4|0P%1P|"
-      /* in gear, a voice under it */ "@1.201@4@1.201A2.2@1.201@4@1.201A2.2@1.201@4@1.201A2.2@1.201@4A2.2D2P2|@P.@A@|@@%D@@P|"
-      /* boiling over */ "@2P1.1@4@2P1.1A2.2@2P1.1@4@2P1.1A2.2@2P1.1@4@2P1.1A2.2@2P1.1@4T2D2A2P2|.4@4.4@4.4@4.8.4@4.4@4.4@4.2P2T2D2|@@$A@%D@@@|" },
+    { "SLOW HAMMER ",   /* dark ambient: a drone, a voice, and room for CUdGEL's muted drums */
+      { 40, 90, 120, 104,   118, 100, 112, 42,   14, 0, 64, 58,   5, 44, 90, 30,   124, 0, 104, 116,   112, 0, 2, 0 },
+      /* first light: no bass */ ".p|.@2@.@4@|!0P&5P|"
+      /* under water, a bell */ "0H.83H.8|.64:.42<.:7:.428|#0P!3P|"
+      /* the voice gives way */ "0P5P|7@6@4@.@|&0P#5P|" },
+    { "TAR ENGINE  ",   /* darker, and slower to move */
+      { 36, 90, 120, 104,   120, 104, 118, 36,   18, 0, 72, 46,   5, 44, 100, 30,   127, 0, 98, 116,   100, 0, 0, 1 },
+      /* under it: the drone alone, then one voice */ ".p|.`0@|!0P!1P|"
+      /* something turns, a bell out of time */ "0P1P|.44<.61:.44<.808|0P!1P|"
+      /* it breathes */ "0@1@0@.@|.@4@1@0@|$0P%1P|" },
     { "COLD FURNACE",   /* half time on top, the motor underneath */
       { 40, 70, 110, 84,   112, 86, 104, 40,   38, 48, 46, 46,   5, 100, 60, 64,   114, 14, 116, 112,   92, 0, 4, 2 },
       /* cold */ "@201.1@4.101.2A4@201.1@4.101.2A4@201.1@4.101.2A4@201.1@4.101.2D2T2|.8@4.4.@.8@4.4.8@4D4|@P%A@$D@|"
@@ -1011,29 +1011,29 @@ static const struct stock stocks[VS_STOCKS] = {
 static const uint8_t stock_first[VS_STOCKS] = { 0, 3, 6, 9, 11 };
 static const uint8_t scenes[VS_STOCK_PATS][6] = {
     { 3, 1, 4, 124, 88, 70 }, { 3, 1, 1, 122, 92, 72 }, { 1, 5, 4, 124, 70, 78 },
-    { 3, 1, 4, 124, 96, 72 }, { 3, 1, 1, 122, 96, 74 }, { 1, 5, 4, 124, 72, 78 },
-    { 2, 1, 1, 122, 102, 74 }, { 2, 4, 1, 122, 80, 78 }, { 1, 1, 4, 124, 104, 78 },
+    { 5, 3, 2, 92, 80, 96 }, { 5, 2, 5, 92, 108, 88 }, { 5, 0, 2, 92, 66, 96 },
+    { 5, 3, 3, 92, 80, 94 }, { 5, 2, 0, 92, 112, 78 }, { 5, 0, 3, 92, 66, 94 },
     { 2, 1, 3, 124, 102, 86 }, { 3, 5, 1, 122, 74, 78 },
     { 2, 1, 1, 122, 102, 76 }, { 1, 1, 4, 124, 104, 78 },
 };
 #define SK(q, t, p, v) { (q) & 255u, (q) >> 8, (t) * VS_NPARAM + (p), v }
 #define SM(q, t, k, v) { (q) & 255u, (q) >> 8, offsetof(struct vs_kit, lfo) + (t) * 8 + 4 + (k), v }   /* LFO 2: DEST RATE DEPTH SHAPE */
-#define ALL  0x1fffu
+#define HARD 0x1e07u   /* all but the ambient ones, which play the built-in sounds as they are */
 #define FOLD 60
 static const uint8_t scene_set[][4] = {
     /* BASS: folded, and LFO 2 opens and closes the folds */
-    SK(ALL, 0, VS_DRIVE, 30), SK(ALL, 0, VS_DTYPE, FOLD), SK(ALL, 0, VS_SHAPE, 30), SK(ALL, 0, VS_CUT, 66),
-    SM(ALL, 0, 0, VS_SHAPE + 1), SM(ALL, 0, 1, 5), SM(ALL, 0, 2, 100), SM(ALL, 0, 3, 1),
-    SK(0x1124u, 0, VS_DRIVE, 22), SK(0x1124u, 0, VS_SHAPE, 14),
+    SK(HARD, 0, VS_DRIVE, 30), SK(HARD, 0, VS_DTYPE, FOLD), SK(HARD, 0, VS_SHAPE, 30), SK(HARD, 0, VS_CUT, 66),
+    SM(HARD, 0, 0, VS_SHAPE + 1), SM(HARD, 0, 1, 5), SM(HARD, 0, 2, 100), SM(HARD, 0, 3, 1),
+    SK(0x1004u, 0, VS_DRIVE, 22), SK(0x1004u, 0, VS_SHAPE, 14),
     /* LEAD: the plate folded too, the voices rasped */
-    SK(ALL, 1, VS_DRIVE, 56), SK(0x1b5fu, 1, VS_TUNE, 42), SK(0x1b5fu, 1, VS_DECAY, 100), SK(ALL, 1, VS_CUT, 80), SK(ALL, 1, VS_CHO, 72), SK(ALL, 1, VS_VRB, 84), SM(ALL, 1, 0, VS_SUB + 1), SM(ALL, 1, 1, 6), SM(ALL, 1, 2, 104),
+    SK(HARD, 1, VS_DRIVE, 56), SK(0x1a07u, 1, VS_TUNE, 42), SK(0x1a07u, 1, VS_DECAY, 100), SK(HARD, 1, VS_CUT, 80), SK(HARD, 1, VS_CHO, 72), SK(HARD, 1, VS_VRB, 84), SM(HARD, 1, 0, VS_SUB + 1), SM(HARD, 1, 1, 6), SM(HARD, 1, 2, 104),
     /* DRONE: driven hard, and swelling */
-    SK(ALL, 2, VS_DRIVE, 100), SK(ALL, 2, VS_DTYPE, 100), SK(ALL, 2, VS_SHAPE, 60), SK(ALL, 2, VS_FDBK, 90), SK(ALL, 2, VS_INDEX, 72), SK(ALL, 2, VS_CUT, 80), SK(ALL, 2, VS_CHO, 64), SK(ALL, 2, VS_VRB, 84),
-    SM(ALL, 2, 0, VS_INDEX + 1), SM(ALL, 2, 1, 6), SM(ALL, 2, 2, 110), SM(ALL, 2, 3, 1),
+    SK(HARD, 2, VS_DRIVE, 100), SK(HARD, 2, VS_DTYPE, 100), SK(HARD, 2, VS_SHAPE, 60), SK(HARD, 2, VS_FDBK, 90), SK(HARD, 2, VS_INDEX, 72), SK(HARD, 2, VS_CUT, 80), SK(HARD, 2, VS_CHO, 64), SK(HARD, 2, VS_VRB, 84),
+    SM(HARD, 2, 0, VS_INDEX + 1), SM(HARD, 2, 1, 6), SM(HARD, 2, 2, 110), SM(HARD, 2, 3, 1),
 };
 #undef SK
 #undef SM
-#undef ALL
+#undef HARD
 #undef FOLD
 VS_CTRL static uint8_t bend_slide(unsigned t) { return t == VS_DRONE_T ? 72 : (uint8_t)(20 + 8 * t); }
 VS_CTRL static void bend_defaults(struct vs_state *s) { for (unsigned t = 0; t < VS_TRACKS; ++t) { s->bend[t][0] = 12; s->bend[t][1] = bend_slide(t); } }
